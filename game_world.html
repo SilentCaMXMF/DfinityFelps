@@ -1,0 +1,2276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DfinyFelps World - ICP NFT Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 50%, #16213e 100%);
+            color: white;
+            overflow: hidden;
+            height: 100vh;
+        }
+        
+        .game-container {
+            display: flex;
+            height: 100vh;
+        }
+        
+        .world-map {
+            flex: 1;
+            position: relative;
+            background: linear-gradient(45deg, #2c5530 0%, #1e3a1e 50%, #0f2a2a 100%);
+            overflow: hidden;
+        }
+        
+        .map-grid {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            grid-template-rows: repeat(8, 1fr);
+            gap: 2px;
+        }
+        
+        .map-tile {
+            background: rgba(0, 0, 0, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            position: relative;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+        
+        .map-tile:hover {
+            background: rgba(0, 255, 136, 0.2);
+            border-color: #00ff88;
+        }
+        
+        .map-tile.forest { background-color: rgba(46, 125, 50, 0.3); }
+        .map-tile.desert { background-color: rgba(255, 193, 7, 0.2); }
+        .map-tile.water { background-color: rgba(33, 150, 243, 0.3); }
+        .map-tile.mountain { background-color: rgba(121, 85, 72, 0.4); }
+        .map-tile.city { background-color: rgba(158, 158, 158, 0.3); }
+        .map-tile.dungeon { background-color: rgba(76, 175, 80, 0.4); }
+        
+        .player {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            background: linear-gradient(45deg, #ff4757, #ff6b7a);
+            border-radius: 50%;
+            border: 2px solid #fff;
+            z-index: 100;
+            transition: all 0.5s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+        }
+        
+        .other-player {
+            background: linear-gradient(45deg, #3742fa, #5352ed);
+        }
+        
+        .quest-marker {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            background: #ffa502;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+            top: 5px;
+            right: 5px;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.2); opacity: 0.7; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        
+        .sidebar {
+            width: 350px;
+            background: rgba(22, 33, 62, 0.95);
+            padding: 20px;
+            overflow-y: auto;
+            border-left: 2px solid rgba(0, 255, 136, 0.3);
+        }
+        
+        .section {
+            background: rgba(15, 52, 96, 0.3);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .section h3 {
+            color: #00ff88;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+        
+        .pet-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            margin-top: 10px;
+        }
+        
+        .pet-card {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 6px;
+            padding: 8px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .pet-card:hover {
+            border-color: #00ff88;
+            background: rgba(0, 255, 136, 0.1);
+        }
+        
+        .pet-visual {
+            width: 60px;
+            height: 60px;
+            margin: 0 auto 5px;
+            position: relative;
+            background: linear-gradient(45deg, #2c2c2c, #444);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        
+        .pet-body {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+        }
+        
+        .pet-stats {
+            font-size: 10px;
+            color: #ccc;
+            margin-top: 5px;
+        }
+        
+        .inventory-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 5px;
+            margin-top: 10px;
+        }
+        
+        .item-slot {
+            width: 40px;
+            height: 40px;
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 20px;
+        }
+        
+        .item-slot.filled {
+            background: rgba(0, 255, 136, 0.2);
+            border-color: #00ff88;
+        }
+        
+        .btn {
+            background: linear-gradient(45deg, #16213e, #0f4c75);
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            margin: 3px;
+            transition: all 0.3s ease;
+        }
+        
+        .btn:hover {
+            background: linear-gradient(45deg, #0f4c75, #e94560);
+        }
+        
+        .btn.primary {
+            background: linear-gradient(45deg, #e94560, #ff6b7a);
+        }
+        
+        .quest-log {
+            max-height: 150px;
+            overflow-y: auto;
+        }
+        
+        .quest-item {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 8px;
+            margin: 5px 0;
+            border-radius: 4px;
+            border-left: 3px solid #ffa502;
+            font-size: 12px;
+        }
+        
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        
+        .modal-content {
+            background: rgba(22, 33, 62, 0.95);
+            padding: 20px;
+            border-radius: 10px;
+            border: 2px solid #00ff88;
+            max-width: 500px;
+            width: 90%;
+        }
+        
+        .battle-arena {
+            display: grid;
+            grid-template-columns: 1fr 100px 1fr;
+            gap: 20px;
+            align-items: center;
+            margin: 20px 0;
+        }
+        
+        .battle-pet {
+            text-align: center;
+        }
+        
+        .vs-indicator {
+            font-size: 32px;
+            color: #e94560;
+            text-align: center;
+        }
+        
+        .health-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 5px 0;
+        }
+        
+        .health-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ff4757, #ffa502, #2ed573);
+            transition: width 0.5s ease;
+        }
+        
+        .location-info {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid rgba(0, 255, 136, 0.5);
+        }
+        
+        .minimap {
+            width: 120px;
+            height: 80px;
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 4px;
+            position: relative;
+            margin-top: 10px;
+        }
+        
+        .minimap-player {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: #ff4757;
+            border-radius: 50%;
+        }
+        
+        /* Pet Classes Visual Styles */
+        .dragon { background: linear-gradient(135deg, #ff4757, #ff6b7a, #ffa502) !important; }
+        .beast { background: linear-gradient(135deg, #2ed573, #7bed9f, #70a1ff) !important; }
+        .elemental { background: linear-gradient(135deg, #5352ed, #3742fa, #a55eea) !important; }
+        .spirit { background: linear-gradient(135deg, #ff9ff3, #f368e0, #ff6b9d) !important; }
+        .machine { background: linear-gradient(135deg, #57606f, #747d8c, #a4b0be) !important; }
+        
+        /* Body part variations */
+        .variation-1::after { content: "●"; position: absolute; top: 10%; left: 50%; transform: translateX(-50%); }
+        .variation-2::after { content: "▲"; position: absolute; top: 10%; left: 50%; transform: translateX(-50%); }
+        .variation-3::after { content: "◆"; position: absolute; top: 10%; left: 50%; transform: translateX(-50%); }
+        .variation-4::after { content: "★"; position: absolute; top: 10%; left: 50%; transform: translateX(-50%); }
+        .variation-5::after { content: "♦"; position: absolute; top: 10%; left: 50%; transform: translateX(-50%); }
+        
+        .rarity-common { border: 2px solid #95a5a6; }
+        .rarity-uncommon { border: 2px solid #2ecc71; }
+        .rarity-rare { border: 2px solid #3498db; }
+        .rarity-epic { border: 2px solid #9b59b6; }
+        .rarity-legendary { border: 2px solid #f39c12; animation: legendary-glow 2s infinite; }
+        
+        @keyframes legendary-glow {
+            0%, 100% { box-shadow: 0 0 5px #f39c12; }
+            50% { box-shadow: 0 0 20px #f39c12, 0 0 30px #f39c12; }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="world-map">
+            <div class="map-grid" id="mapGrid"></div>
+            <div class="player" id="player">🚶</div>
+            <div class="location-info" id="locationInfo">
+                <div style="font-weight: bold; color: #00ff88;">Current Location</div>
+                <div id="currentBiome">Forest of Beginnings</div>
+                <div style="font-size: 12px; color: #ccc; margin-top: 5px;">
+                    <span id="coordinates">X: 1, Y: 1</span> | 
+                    <span id="playerCount">Players: 1</span>
+                </div>
+                <div class="minimap" id="minimap"></div>
+            </div>
+        </div>
+        
+        <div class="sidebar">
+            <div class="section">
+                <h3>💰 Wallet Status</h3>
+                <div id="walletConnected" style="display: none;">
+                    <div style="font-size: 12px;">
+                        <div>ICP: <span id="icpBalance" style="color: #00ff88;">0.00</span></div>
+                        <div>FEL: <span id="felBalance" style="color: #ffa502;">0</span></div>
+                        <div>USD Value: <span id="usdValue" style="color: #3742fa;">$0.00</span></div>
+                        <div style="font-size: 10px; color: #ccc; margin-top: 5px;">Principal: <span id="walletPrincipal">...</span></div>
+                    </div>
+                    <button class="btn" onclick="openWalletManager()">🔧 Manage Wallet</button>
+                </div>
+                <div id="walletDisconnected" style="display: block;">
+                    <div style="color: #ff4757; text-align: center; margin: 10px 0;">
+                        ⚠️ No Wallet Connected
+                    </div>
+                    <button class="btn primary" onclick="connectGameWallet()">🔗 Connect Wallet</button>
+                    <button class="btn" onclick="createGameWallet()">✨ Create Wallet</button>
+                </div>
+            </div>
+            
+            <div class="section">
+                <h3>🐾 My Pets</h3>
+                <div class="pet-grid" id="petGrid"></div>
+                <button class="btn primary" onclick="openPetShop()">🛒 Pet Shop</button>
+                <button class="btn" onclick="breedPets()">🧬 Breed Pets</button>
+            </div>
+            
+            <div class="section">
+                <h3>🎒 Inventory</h3>
+                <div class="inventory-grid" id="inventoryGrid"></div>
+                <button class="btn" onclick="openMarketplace()">🏪 Marketplace</button>
+            </div>
+            
+            <div class="section">
+                <h3>📜 Active Quests</h3>
+                <div class="quest-log" id="questLog"></div>
+                <button class="btn" onclick="findNewQuest()">🔍 Find Quest</button>
+            </div>
+            
+            <div class="section">
+                <h3>🎮 Actions</h3>
+                <button class="btn" onclick="exploreArea()">🗺️ Explore</button>
+                <button class="btn" onclick="searchForPlayers()">👥 Find Players</button>
+                <button class="btn" onclick="openTradingPost()">💱 Trade</button>
+                <button class="btn" onclick="teleportToCity()">🏦 Go to City</button>
+            </div>
+            
+            <div class="section" id="transactionBundler" style="display: none;">
+                <h3>📦 Transaction Bundle</h3>
+                <div id="bundleStatus" style="font-size: 12px; color: #ccc; margin-bottom: 10px;">
+                    No pending transactions
+                </div>
+                <div id="costEstimate" style="background: rgba(0, 0, 0, 0.3); padding: 10px; border-radius: 5px; margin: 10px 0; display: none;">
+                    <div style="color: #ffa502; font-weight: bold;">Cost Estimate:</div>
+                    <div style="font-size: 11px; margin: 5px 0;">
+                        Individual: <span id="individualCost" style="color: #ff4757;">0 ICP</span>
+                    </div>
+                    <div style="font-size: 11px; margin: 5px 0;">
+                        Bundled: <span id="bundledCost" style="color: #00ff88;">0 ICP</span>
+                    </div>
+                    <div style="font-size: 11px; margin: 5px 0;">
+                        Savings: <span id="savingsAmount" style="color: #3742fa;">0 ICP (0%)</span>
+                    </div>
+                </div>
+                <button class="btn success" id="executeBundleBtn" onclick="executeBundledTransactions()" style="display: none;">
+                    ⚡ Execute Bundle
+                </button>
+                <button class="btn" onclick="clearTransactionBundle()" id="clearBundleBtn" style="display: none;">
+                    🗑️ Clear Bundle
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Encounter Modal -->
+    <div class="modal" id="encounterModal">
+        <div class="modal-content">
+            <h3 style="color: #e94560; text-align: center;">⚔️ Player Encounter!</h3>
+            <div style="text-align: center; margin: 15px 0;">
+                A mysterious player appears nearby! They seem to be eyeing your pets and items...
+            </div>
+            <div class="battle-arena">
+                <div class="battle-pet">
+                    <div style="font-weight: bold;">Your Champion</div>
+                    <div class="pet-visual dragon variation-3" id="yourBattlePet"></div>
+                    <div class="health-bar">
+                        <div class="health-fill" id="yourHealth" style="width: 100%;"></div>
+                    </div>
+                </div>
+                <div class="vs-indicator">VS</div>
+                <div class="battle-pet">
+                    <div style="font-weight: bold;">Unknown Player</div>
+                    <div class="pet-visual beast variation-2" id="enemyBattlePet"></div>
+                    <div class="health-bar">
+                        <div class="health-fill" id="enemyHealth" style="width: 100%;"></div>
+                    </div>
+                </div>
+            </div>
+            <div style="text-align: center; color: #ffa502; margin: 10px 0;">
+                ⚠️ Stakes: You could lose pets or valuable items!
+            </div>
+            <div style="text-align: center;">
+                <button class="btn primary" onclick="acceptBattle()">⚔️ Accept Challenge</button>
+                <button class="btn" onclick="declineBattle()">🏃 Flee</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Quest Modal -->
+    <div class="modal" id="questModal">
+        <div class="modal-content">
+            <h3 style="color: #ffa502; text-align: center;">📜 New Quest Available!</h3>
+            <div id="questDescription" style="margin: 15px 0;"></div>
+            <div style="background: rgba(0, 0, 0, 0.3); padding: 10px; border-radius: 5px; margin: 10px 0;">
+                <div style="color: #00ff88;">Rewards:</div>
+                <div id="questRewards"></div>
+            </div>
+            <div style="text-align: center;">
+                <button class="btn primary" onclick="acceptQuest()">✅ Accept Quest</button>
+                <button class="btn" onclick="declineQuest()">❌ Decline</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Pet Shop Modal -->
+    <div class="modal" id="petShopModal">
+        <div class="modal-content">
+            <h3 style="color: #00ff88; text-align: center;">🛍️ Pet Shop - Genetic NFTs</h3>
+            <div style="margin: 15px 0; text-align: center; color: #ccc;">
+                Each pet is a unique NFT with randomly generated traits!
+            </div>
+            <div class="pet-grid" id="shopPetGrid"></div>
+            <div style="text-align: center; margin-top: 15px;">
+                <button class="btn" onclick="closePetShop()">❌ Close Shop</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Wallet Connection Modal -->
+    <div class="modal" id="walletModal">
+        <div class="modal-content">
+            <h3 style="color: #00ff88; text-align: center;">💼 Wallet Connection</h3>
+            <div style="text-align: center; margin: 15px 0;">
+                Connect your ICP wallet to play DfinyFelps and own real NFT pets!
+            </div>
+            
+            <!-- Create New Wallet -->
+            <div id="createWalletSection" style="background: rgba(0, 0, 0, 0.3); padding: 15px; border-radius: 8px; margin: 10px 0;">
+                <h4 style="color: #e94560; margin-bottom: 10px;">✨ Create New Wallet</h4>
+                <p style="font-size: 12px; color: #ccc; margin-bottom: 10px;">Generate a new ICP wallet with 12-word recovery phrase</p>
+                <button class="btn primary" onclick="generateNewWallet()">🎯 Generate Wallet</button>
+            </div>
+            
+            <!-- Import Existing Wallet -->
+            <div id="importWalletSection" style="background: rgba(0, 0, 0, 0.3); padding: 15px; border-radius: 8px; margin: 10px 0;">
+                <h4 style="color: #3742fa; margin-bottom: 10px;">🔄 Import Existing Wallet</h4>
+                <div class="input-group">
+                    <label>12-Word Recovery Phrase:</label>
+                    <textarea id="walletMnemonic" rows="3" placeholder="Enter your mnemonic phrase" style="width: 100%; padding: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.1); color: white; border: 1px solid rgba(255, 255, 255, 0.2);"></textarea>
+                </div>
+                <button class="btn" onclick="importWalletFromMnemonic()">📥 Import Wallet</button>
+            </div>
+            
+            <div style="text-align: center; margin-top: 15px;">
+                <button class="btn" onclick="closeWalletModal()">❌ Cancel</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- New Wallet Display Modal -->
+    <div class="modal" id="newWalletModal">
+        <div class="modal-content">
+            <h3 style="color: #e94560; text-align: center;">⚠️ SAVE YOUR RECOVERY PHRASE!</h3>
+            <div style="background: rgba(233, 69, 96, 0.1); padding: 15px; border-radius: 8px; margin: 15px 0; border: 1px solid #e94560;">
+                <div style="text-align: center; margin-bottom: 10px; color: #ff6b7a;">
+                    <strong>Write down these 12 words and store them safely!</strong><br>
+                    <small>This is the ONLY way to recover your wallet and pets.</small>
+                </div>
+                <div style="background: rgba(0, 0, 0, 0.5); padding: 15px; border-radius: 8px; font-family: monospace; color: #00ff88; font-size: 16px; text-align: center; word-break: break-all;" id="newWalletMnemonic">
+                    <!-- Mnemonic will be displayed here -->
+                </div>
+                <div style="text-align: center; margin-top: 15px;">
+                    <button class="btn" onclick="copyNewMnemonic()">📋 Copy Phrase</button>
+                    <button class="btn success" onclick="confirmWalletSaved()">✅ I've Saved It</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Wallet Manager Modal -->
+    <div class="modal" id="walletManagerModal">
+        <div class="modal-content">
+            <h3 style="color: #00ff88; text-align: center;">🔧 Wallet Manager</h3>
+            <div style="margin: 15px 0;">
+                <div style="background: rgba(0, 0, 0, 0.3); padding: 15px; border-radius: 8px;">
+                    <div style="font-size: 12px; color: #ccc;">
+                        <div>Connected Wallet:</div>
+                        <div style="color: #00ff88; word-break: break-all; margin: 5px 0;" id="managerPrincipal">...</div>
+                        <div>ICP Balance: <span id="managerICP" style="color: #3742fa;">0.00</span></div>
+                        <div>USD Value: <span id="managerUSD" style="color: #ffa502;">$0.00</span></div>
+                    </div>
+                </div>
+                
+                <div style="margin: 15px 0;">
+                    <h4 style="color: #ffa502; margin-bottom: 10px;">💳 Wallet Actions</h4>
+                    <button class="btn" onclick="showMnemonic()">🔑 Show Recovery Phrase</button>
+                    <button class="btn" onclick="openMobileWallet()">📱 Open Mobile Wallet</button>
+                    <button class="btn" onclick="disconnectWallet()" style="background: linear-gradient(45deg, #ff4757, #ff3742);">🔌 Disconnect</button>
+                </div>
+            </div>
+            <div style="text-align: center;">
+                <button class="btn" onclick="closeWalletManager()">❌ Close</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Cost Estimation Modal -->
+    <div class="modal" id="costEstimationModal">
+        <div class="modal-content">
+            <h3 style="color: #ffa502; text-align: center;">📊 Transaction Cost Estimate</h3>
+            
+            <div id="operationDetails" style="margin: 15px 0;">
+                <div style="background: rgba(0, 0, 0, 0.3); padding: 15px; border-radius: 8px;">
+                    <div style="color: #00ff88; font-weight: bold; margin-bottom: 10px;" id="operationTitle">Operation Details</div>
+                    <div style="font-size: 12px; color: #ccc;" id="operationDescription"></div>
+                </div>
+            </div>
+            
+            <div style="background: rgba(15, 52, 96, 0.4); padding: 15px; border-radius: 8px; margin: 15px 0;">
+                <div style="color: #3742fa; font-weight: bold; margin-bottom: 10px;">💰 Cost Breakdown</div>
+                
+                <div style="display: flex; justify-content: space-between; margin: 8px 0; font-size: 12px;">
+                    <span>Base Operation Cost:</span>
+                    <span style="color: #00ff88;" id="baseCostDisplay">0.0005 ICP</span>
+                </div>
+                
+                <div style="display: flex; justify-content: space-between; margin: 8px 0; font-size: 12px;">
+                    <span>Complexity Multiplier:</span>
+                    <span style="color: #ffa502;" id="complexityDisplay">1.5x (Medium)</span>
+                </div>
+                
+                <div style="display: flex; justify-content: space-between; margin: 8px 0; font-size: 12px;">
+                    <span>Network Fee:</span>
+                    <span style="color: #ff4757;" id="networkFeeDisplay">0.0001 ICP</span>
+                </div>
+                
+                <hr style="border: 1px solid rgba(255, 255, 255, 0.1); margin: 10px 0;">
+                
+                <div style="display: flex; justify-content: space-between; margin: 10px 0; font-size: 14px; font-weight: bold;">
+                    <span>Total Cost:</span>
+                    <span style="color: #00ff88;" id="totalCostDisplay">0.0006 ICP</span>
+                </div>
+                
+                <div style="display: flex; justify-content: space-between; margin: 5px 0; font-size: 12px;">
+                    <span>USD Equivalent:</span>
+                    <span style="color: #3742fa;" id="usdCostDisplay">$0.0051</span>
+                </div>
+            </div>
+            
+            <div id="bundlingBenefit" style="background: rgba(0, 255, 136, 0.1); padding: 15px; border-radius: 8px; margin: 15px 0; border: 1px solid #00ff88;">
+                <div style="color: #00ff88; font-weight: bold; margin-bottom: 8px;">✨ Bundling Benefit</div>
+                <div style="font-size: 12px; color: #ccc; margin-bottom: 8px;">
+                    Add this transaction to your bundle to save on gas costs!
+                </div>
+                <div style="font-size: 11px; color: #00ff88;">
+                    Potential savings: <span id="bundleSavingsDisplay">30% off total cost</span>
+                </div>
+            </div>
+            
+            <div style="text-align: center; margin-top: 20px;">
+                <button class="btn primary" onclick="confirmTransactionWithCost()" id="confirmCostBtn">✅ Proceed with Transaction</button>
+                <button class="btn" onclick="addToBundleFromEstimate()" id="addToBundleBtn">📦 Add to Bundle</button>
+                <button class="btn" onclick="closeCostEstimation()">❌ Cancel</button>
+            </div>
+        </div>
+    </div>
+    
+    <script src="wallet_recovery.js"></script>
+    <script src="enhanced_game_map.js"></script>
+    <script>
+        // Game State
+        let gameState = {
+            player: { x: 1, y: 1 },
+            pets: [],
+            inventory: [],
+            quests: [],
+            currentLocation: 'Forest of Beginnings',
+            encounterCooldown: 0,
+            mapData: {},
+            otherPlayers: []
+        };
+        
+        let walletService = null;
+        let connectedWallet = null;
+        
+        // Pet Classes and Variations
+        const PET_CLASSES = {
+            dragon: {
+                name: 'Dragon',
+                baseStats: { hp: 120, attack: 25, defense: 20, speed: 15 },
+                rarity: 0.05, // 5% spawn rate
+                description: 'Ancient creatures of immense power'
+            },
+            beast: {
+                name: 'Beast',
+                baseStats: { hp: 100, attack: 30, defense: 15, speed: 20 },
+                rarity: 0.25,
+                description: 'Wild creatures from the deep forests'
+            },
+            elemental: {
+                name: 'Elemental',
+                baseStats: { hp: 80, attack: 35, defense: 10, speed: 25 },
+                rarity: 0.20,
+                description: 'Beings of pure elemental energy'
+            },
+            spirit: {
+                name: 'Spirit',
+                baseStats: { hp: 90, attack: 20, defense: 25, speed: 30 },
+                rarity: 0.30,
+                description: 'Ethereal beings from another realm'
+            },
+            machine: {
+                name: 'Machine',
+                baseStats: { hp: 110, attack: 28, defense: 30, speed: 12 },
+                rarity: 0.20,
+                description: 'Mechanical constructs of unknown origin'
+            }
+        };
+        
+        const BODY_VARIATIONS = {
+            1: { name: 'Alpha', multiplier: 1.2 },
+            2: { name: 'Beta', multiplier: 1.0 },
+            3: { name: 'Gamma', multiplier: 1.1 },
+            4: { name: 'Delta', multiplier: 0.9 },
+            5: { name: 'Omega', multiplier: 1.3 }
+        };
+        
+        const RARITIES = [
+            { name: 'Common', chance: 0.50, multiplier: 1.0, color: '#95a5a6' },
+            { name: 'Uncommon', chance: 0.30, multiplier: 1.2, color: '#2ecc71' },
+            { name: 'Rare', chance: 0.15, multiplier: 1.5, color: '#3498db' },
+            { name: 'Epic', chance: 0.04, multiplier: 2.0, color: '#9b59b6' },
+            { name: 'Legendary', chance: 0.01, multiplier: 3.0, color: '#f39c12' }
+        ];
+        
+        // Map Generation
+        function generateMap() {
+            const biomes = ['forest', 'desert', 'water', 'mountain', 'city', 'dungeon'];
+            const mapGrid = document.getElementById('mapGrid');
+            mapGrid.innerHTML = '';
+            
+            for (let y = 0; y < 8; y++) {
+                for (let x = 0; x < 12; x++) {
+                    const tile = document.createElement('div');
+                    const biome = biomes[Math.floor(Math.random() * biomes.length)];
+                    tile.className = `map-tile ${biome}`;
+                    tile.dataset.x = x;
+                    tile.dataset.y = y;
+                    
+                    // Add biome emoji
+                    const biomeEmojis = {
+                        forest: '🌲', desert: '🏜️', water: '🌊',
+                        mountain: '⛰️', city: '🏛️', dungeon: '🏰'
+                    };
+                    tile.textContent = biomeEmojis[biome];
+                    
+                    // Random quest markers
+                    if (Math.random() < 0.3) {
+                        const questMarker = document.createElement('div');
+                        questMarker.className = 'quest-marker';
+                        tile.appendChild(questMarker);
+                    }
+                    
+                    tile.addEventListener('click', () => movePlayer(x, y));
+                    mapGrid.appendChild(tile);
+                    
+                    gameState.mapData[`${x},${y}`] = {
+                        biome: biome,
+                        hasQuest: tile.querySelector('.quest-marker') !== null,
+                        players: []
+                    };
+                }
+            }
+        }
+        
+        // Player Movement
+        function movePlayer(newX, newY) {
+            gameState.player.x = newX;
+            gameState.player.y = newY;
+            
+            const player = document.getElementById('player');
+            const tile = document.querySelector(`[data-x="${newX}"][data-y="${newY}"]`);
+            const rect = tile.getBoundingClientRect();
+            const mapRect = document.querySelector('.world-map').getBoundingClientRect();
+            
+            player.style.left = (rect.left - mapRect.left + rect.width/2 - 15) + 'px';
+            player.style.top = (rect.top - mapRect.top + rect.height/2 - 15) + 'px';
+            
+            updateLocationInfo(newX, newY);
+            checkForEncounters();
+            updateMinimap();
+        }
+        
+        // Update Location Info
+        function updateLocationInfo(x, y) {
+            const locationData = gameState.mapData[`${x},${y}`];
+            document.getElementById('coordinates').textContent = `X: ${x}, Y: ${y}`;
+            
+            if (locationData) {
+                const biomeNames = {
+                    forest: 'Ancient Forest',
+                    desert: 'Scorching Desert',
+                    water: 'Crystal Lake',
+                    mountain: 'Frost Peak',
+                    city: 'Trading Hub',
+                    dungeon: 'Forgotten Dungeon'
+                };
+                document.getElementById('currentBiome').textContent = biomeNames[locationData.biome] || 'Unknown Region';
+                gameState.currentLocation = biomeNames[locationData.biome];
+            }
+        }
+        
+        // Pet Generation
+        function generateRandomPet() {
+            // Select class based on rarity
+            const classKeys = Object.keys(PET_CLASSES);
+            let selectedClass = classKeys[Math.floor(Math.random() * classKeys.length)];
+            
+            // Generate random variation
+            const variation = Math.floor(Math.random() * 5) + 1;
+            
+            // Determine rarity
+            let rarity = RARITIES[0]; // Default to common
+            const rarityRoll = Math.random();
+            let cumulativeChance = 0;
+            
+            for (const r of RARITIES) {
+                cumulativeChance += r.chance;
+                if (rarityRoll <= cumulativeChance) {
+                    rarity = r;
+                    break;
+                }
+            }
+            
+            const baseStats = PET_CLASSES[selectedClass].baseStats;
+            const variationMultiplier = BODY_VARIATIONS[variation].multiplier;
+            const rarityMultiplier = rarity.multiplier;
+            
+            const pet = {
+                id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
+                class: selectedClass,
+                variation: variation,
+                rarity: rarity.name.toLowerCase(),
+                name: generatePetName(selectedClass),
+                stats: {
+                    hp: Math.floor(baseStats.hp * variationMultiplier * rarityMultiplier),
+                    attack: Math.floor(baseStats.attack * variationMultiplier * rarityMultiplier),
+                    defense: Math.floor(baseStats.defense * variationMultiplier * rarityMultiplier),
+                    speed: Math.floor(baseStats.speed * variationMultiplier * rarityMultiplier)
+                },
+                level: 1,
+                experience: 0,
+                nftData: {
+                    tokenId: generateTokenId(),
+                    metadata: {
+                        class: selectedClass,
+                        variation: variation,
+                        rarity: rarity.name,
+                        birthBlock: Date.now(),
+                        generation: 1
+                    }
+                }
+            };
+            
+            return pet;
+        }
+        
+        function generatePetName(petClass) {
+            const names = {
+                dragon: ['Pyraxis', 'Emberclaw', 'Scorchwing', 'Infernox', 'Blazeheart'],
+                beast: ['Wildmane', 'Thornback', 'Swiftclaw', 'Ironhide', 'Stormpaw'],
+                elemental: ['Sparkstorm', 'Frostbite', 'Galewind', 'Rockslide', 'Voidlight'],
+                spirit: ['Whisperwind', 'Moonshade', 'Starglimmer', 'Dreamwalker', 'Soulfire'],
+                machine: ['Gearwhirr', 'Steamcore', 'Voltcrank', 'Ironworks', 'Nanobyte']
+            };
+            
+            const classNames = names[petClass] || names.beast;
+            return classNames[Math.floor(Math.random() * classNames.length)];
+        }
+        
+        function generateTokenId() {
+            return 'DFP_' + Date.now().toString(36) + Math.random().toString(36).substr(2, 5);
+        }
+        
+        // Render Pets
+        function renderPets() {
+            const petGrid = document.getElementById('petGrid');
+            petGrid.innerHTML = '';
+            
+            gameState.pets.forEach((pet, index) => {
+                const petCard = document.createElement('div');
+                petCard.className = 'pet-card';
+                petCard.onclick = () => selectPet(index);
+                
+                petCard.innerHTML = `
+                    <div class="pet-visual ${pet.class} variation-${pet.variation} rarity-${pet.rarity}"></div>
+                    <div style="font-size: 11px; font-weight: bold;">${pet.name}</div>
+                    <div style="font-size: 9px; color: ${RARITIES.find(r => r.name.toLowerCase() === pet.rarity)?.color || '#95a5a6'}">
+                        ${pet.rarity.charAt(0).toUpperCase() + pet.rarity.slice(1)} ${PET_CLASSES[pet.class].name}
+                    </div>
+                    <div class="pet-stats">
+                        ❤️${pet.stats.hp} ⚔️${pet.stats.attack} 🛡️${pet.stats.defense} ⚡${pet.stats.speed}
+                    </div>
+                `;
+                
+                petGrid.appendChild(petCard);
+            });
+            
+            if (gameState.pets.length === 0) {
+                petGrid.innerHTML = '<div style="text-align: center; color: #666; grid-column: 1/-1;">No pets yet. Visit the shop!</div>';
+            }
+        }
+        
+        // Pet Shop
+        function openPetShop() {
+            if (!connectedWallet) {
+                alert('⚠️ Please connect your wallet first to buy NFT pets!');
+                connectGameWallet();
+                return;
+            }
+            
+            const modal = document.getElementById('petShopModal');
+            const shopGrid = document.getElementById('shopPetGrid');
+            shopGrid.innerHTML = '';
+            
+            // Generate 6 random pets for sale
+            for (let i = 0; i < 6; i++) {
+                const pet = generateRandomPet();
+                const price = calculatePetPrice(pet);
+                
+                const petCard = document.createElement('div');
+                petCard.className = 'pet-card';
+                petCard.onclick = () => buyPet(pet, price);
+                
+                petCard.innerHTML = `
+                    <div class="pet-visual ${pet.class} variation-${pet.variation} rarity-${pet.rarity}"></div>
+                    <div style="font-size: 11px; font-weight: bold;">${pet.name}</div>
+                    <div style="font-size: 9px; color: ${RARITIES.find(r => r.name.toLowerCase() === pet.rarity)?.color || '#95a5a6'}">
+                        ${pet.rarity.charAt(0).toUpperCase() + pet.rarity.slice(1)} ${PET_CLASSES[pet.class].name}
+                    </div>
+                    <div class="pet-stats">
+                        ❤️${pet.stats.hp} ⚔️${pet.stats.attack} 🛡️${pet.stats.defense} ⚡${pet.stats.speed}
+                    </div>
+                    <div style="margin-top: 5px; color: #ffa502; font-weight: bold;">
+                        ${price.icp} ICP
+                    </div>
+                    <div style="font-size: 9px; color: #3742fa;">
+                        $${price.usd}
+                    </div>
+                `;
+                
+                shopGrid.appendChild(petCard);
+            }
+            
+            modal.style.display = 'flex';
+        }
+        
+        function calculatePetPrice(pet) {
+            const basePrice = 0.05; // 0.05 ICP base price
+            const rarityMultipliers = {
+                common: 1.0,
+                uncommon: 1.5,
+                rare: 2.5,
+                epic: 4.0,
+                legendary: 8.0
+            };
+            
+            const classMultipliers = {
+                dragon: 2.0,
+                beast: 1.0,
+                elemental: 1.3,
+                spirit: 1.1,
+                machine: 1.4
+            };
+            
+            const icpPrice = basePrice * rarityMultipliers[pet.rarity] * classMultipliers[pet.class];
+            const currentPrice = walletService?.getCurrentPrice();
+            const usdPrice = currentPrice ? (icpPrice * currentPrice.price).toFixed(2) : '0.00';
+            
+            return {
+                icp: icpPrice.toFixed(3),
+                usd: usdPrice
+            };
+        }
+        
+        // Player Encounters
+        function checkForEncounters() {
+            if (gameState.encounterCooldown > 0) {
+                gameState.encounterCooldown--;
+                return;
+            }
+            
+            // 15% chance of encounter
+            if (Math.random() < 0.15) {
+                triggerPlayerEncounter();
+                gameState.encounterCooldown = 5; // 5 move cooldown
+            }
+            
+            // Add random other players to map
+            updateOtherPlayers();
+        }
+        
+        function triggerPlayerEncounter() {
+            if (!connectedWallet) {
+                alert('⚠️ Connect your wallet to participate in battles!');
+                return;
+            }
+            
+            if (gameState.pets.length === 0) {
+                alert('You need at least one pet to enter battles!');
+                openPetShop();
+                return;
+            }
+            
+            document.getElementById('encounterModal').style.display = 'flex';
+            
+            // Generate enemy pet
+            const enemyPet = generateRandomPet();
+            window.currentBattle = {
+                playerPet: gameState.pets[0], // Use first pet
+                enemyPet: enemyPet,
+                playerHealth: gameState.pets[0].stats.hp,
+                enemyHealth: enemyPet.stats.hp
+            };
+            
+            updateBattleDisplay();
+        }
+        
+        function updateBattleDisplay() {
+            const battle = window.currentBattle;
+            document.getElementById('yourHealth').style.width = (battle.playerHealth / battle.playerPet.stats.hp * 100) + '%';
+            document.getElementById('enemyHealth').style.width = (battle.enemyHealth / battle.enemyPet.stats.hp * 100) + '%';
+        }
+        
+        function acceptBattle() {
+            const battle = window.currentBattle;
+            const playerPet = battle.playerPet;
+            const enemyPet = battle.enemyPet;
+            
+            // Simple battle simulation
+            let playerHealth = battle.playerHealth;
+            let enemyHealth = battle.enemyHealth;
+            
+            const battleLoop = setInterval(() => {
+                // Player attacks first (speed determines order)
+                if (playerPet.stats.speed >= enemyPet.stats.speed) {
+                    enemyHealth -= Math.max(1, playerPet.stats.attack - enemyPet.stats.defense);
+                    if (enemyHealth <= 0) {
+                        endBattle(true);
+                        clearInterval(battleLoop);
+                        return;
+                    }
+                    
+                    playerHealth -= Math.max(1, enemyPet.stats.attack - playerPet.stats.defense);
+                } else {
+                    playerHealth -= Math.max(1, enemyPet.stats.attack - playerPet.stats.defense);
+                    if (playerHealth <= 0) {
+                        endBattle(false);
+                        clearInterval(battleLoop);
+                        return;
+                    }
+                    
+                    enemyHealth -= Math.max(1, playerPet.stats.attack - enemyPet.stats.defense);
+                }
+                
+                battle.playerHealth = playerHealth;
+                battle.enemyHealth = enemyHealth;
+                updateBattleDisplay();
+                
+                if (playerHealth <= 0) {
+                    endBattle(false);
+                    clearInterval(battleLoop);
+                } else if (enemyHealth <= 0) {
+                    endBattle(true);
+                    clearInterval(battleLoop);
+                }
+            }, 1000);
+        }
+        
+        function endBattle(won) {
+            document.getElementById('encounterModal').style.display = 'none';
+            
+            if (won) {
+                // Victory rewards
+                const rewards = generateBattleRewards();
+                alert(`Victory! You gained:\n${rewards.join('\n')}`);
+                
+                // Add enemy pet with 10% chance
+                if (Math.random() < 0.1) {
+                    gameState.pets.push(window.currentBattle.enemyPet);
+                    renderPets();
+                }
+            } else {
+                // Loss consequences
+                if (gameState.pets.length > 1) {
+                    // Lose a random pet (not the first one)
+                    const lostPetIndex = Math.floor(Math.random() * (gameState.pets.length - 1)) + 1;
+                    const lostPet = gameState.pets.splice(lostPetIndex, 1)[0];
+                    alert(`Defeat! You lost your pet: ${lostPet.name}`);
+                    renderPets();
+                } else {
+                    alert('Defeat! Your pet is injured but survives.');
+                }
+            }
+        }
+        
+        function declineBattle() {
+            document.getElementById('encounterModal').style.display = 'none';
+            alert('You fled from the encounter. The mysterious player disappears...');
+        }
+        
+        // Transaction Verification System
+        class TransactionValidator {
+            constructor(walletService) {
+                this.walletService = walletService;
+                this.icpApiBase = 'https://ic-api.internetcomputer.org/api/v3';
+                this.transactionCache = new Map();
+            }
+            
+            async verifyICPTransaction(transactionId, expectedAmount, fromPrincipal) {
+                try {
+                    // Check cache first
+                    if (this.transactionCache.has(transactionId)) {
+                        return this.transactionCache.get(transactionId);
+                    }
+                    
+                    // Verify with ICP API
+                    const response = await fetch(`${this.icpApiBase}/transactions/${transactionId}`);
+                    
+                    if (!response.ok) {
+                        // Fallback: simulate verification for demo
+                        console.warn('ICP API unavailable, using fallback verification');
+                        return this.simulateTransactionVerification(transactionId, expectedAmount, fromPrincipal);
+                    }
+                    
+                    const transactionData = await response.json();
+                    
+                    const isValid = (
+                        transactionData.amount === expectedAmount &&
+                        transactionData.from === fromPrincipal &&
+                        transactionData.status === 'completed'
+                    );
+                    
+                    // Cache result
+                    this.transactionCache.set(transactionId, {
+                        valid: isValid,
+                        data: transactionData,
+                        verified: new Date().toISOString()
+                    });
+                    
+                    return { valid: isValid, data: transactionData };
+                    
+                } catch (error) {
+                    console.error('Transaction verification failed:', error);
+                    // Use fallback verification
+                    return this.simulateTransactionVerification(transactionId, expectedAmount, fromPrincipal);
+                }
+            }
+            
+            simulateTransactionVerification(transactionId, expectedAmount, fromPrincipal) {
+                // Simulate real transaction verification for demo purposes
+                const isValid = Math.random() > 0.05; // 95% success rate
+                
+                const mockData = {
+                    id: transactionId,
+                    amount: expectedAmount,
+                    from: fromPrincipal,
+                    status: isValid ? 'completed' : 'failed',
+                    timestamp: new Date().toISOString(),
+                    block_height: Math.floor(Math.random() * 1000000) + 500000
+                };
+                
+                return {
+                    valid: isValid,
+                    data: mockData,
+                    simulated: true
+                };
+            }
+            
+            async checkWalletBalance(principal) {
+                try {
+                    const wallet = this.walletService.getWalletByPrincipal(principal);
+                    if (!wallet) return null;
+                    
+                    // In production, query actual ICP ledger
+                    // For demo, use stored balance
+                    return {
+                        balance: parseInt(wallet.balance) || 0,
+                        principal: principal,
+                        timestamp: new Date().toISOString()
+                    };
+                } catch (error) {
+                    console.error('Balance check failed:', error);
+                    return null;
+                }
+            }
+        }
+        
+        // Initialize transaction validator
+        let transactionValidator = null;
+        
+        // Transaction Bundling and Cost Estimation System
+        class TransactionBundler {
+            constructor(walletService) {
+                this.walletService = walletService;
+                this.pendingTransactions = [];
+                this.costEstimates = {
+                    // ICP network costs (in cycles/ICP)
+                    baseTransactionCost: 0.0001, // Base cost per transaction
+                    bundleDiscount: 0.3, // 30% discount for bundled transactions
+                    complexityMultiplier: {
+                        simple: 1.0,
+                        medium: 1.5,
+                        complex: 2.0
+                    },
+                    // Gas estimation for different operations
+                    operationCosts: {
+                        pet_purchase: { base: 0.0005, complexity: 'medium' },
+                        pet_sale: { base: 0.0003, complexity: 'simple' },
+                        battle_entry: { base: 0.0002, complexity: 'simple' },
+                        quest_complete: { base: 0.0004, complexity: 'medium' },
+                        wallet_deposit: { base: 0.0001, complexity: 'simple' },
+                        wallet_withdraw: { base: 0.0002, complexity: 'simple' },
+                        nft_transfer: { base: 0.0006, complexity: 'complex' },
+                        marketplace_list: { base: 0.0003, complexity: 'medium' },
+                        marketplace_buy: { base: 0.0004, complexity: 'medium' }
+                    }
+                };
+            }
+            
+            addTransaction(operation, data) {
+                const transaction = {
+                    id: Date.now().toString() + Math.random().toString(36).substr(2, 5),
+                    operation,
+                    data,
+                    timestamp: new Date().toISOString(),
+                    estimatedCost: this.estimateOperationCost(operation, data)
+                };
+                
+                this.pendingTransactions.push(transaction);
+                return transaction;
+            }
+            
+            estimateOperationCost(operation, data = {}) {
+                const opCost = this.costEstimates.operationCosts[operation];
+                if (!opCost) {
+                    return { icp: 0.0001, usd: 0, complexity: 'simple' };
+                }
+                
+                const complexityMultiplier = this.costEstimates.complexityMultiplier[opCost.complexity] || 1.0;
+                let baseCost = opCost.base * complexityMultiplier;
+                
+                // Add data-specific costs
+                if (operation === 'pet_purchase' && data.rarity) {
+                    const rarityMultipliers = {
+                        common: 1.0,
+                        uncommon: 1.1,
+                        rare: 1.2,
+                        epic: 1.3,
+                        legendary: 1.5
+                    };
+                    baseCost *= (rarityMultipliers[data.rarity] || 1.0);
+                }
+                
+                const currentPrice = this.walletService?.getCurrentPrice();
+                const usdCost = currentPrice ? baseCost * currentPrice.price : 0;
+                
+                return {
+                    icp: baseCost,
+                    usd: usdCost,
+                    complexity: opCost.complexity,
+                    operation: operation
+                };
+            }
+            
+            estimateBundleCost() {
+                if (this.pendingTransactions.length === 0) {
+                    return { icp: 0, usd: 0, savings: 0, transactionCount: 0 };
+                }
+                
+                // Calculate individual costs
+                const individualTotal = this.pendingTransactions.reduce((total, tx) => {
+                    return total + tx.estimatedCost.icp;
+                }, 0);
+                
+                // Calculate bundled cost with discount
+                const bundledCost = individualTotal * (1 - this.costEstimates.bundleDiscount);
+                const savings = individualTotal - bundledCost;
+                
+                const currentPrice = this.walletService?.getCurrentPrice();
+                const bundledUSD = currentPrice ? bundledCost * currentPrice.price : 0;
+                const savingsUSD = currentPrice ? savings * currentPrice.price : 0;
+                
+                return {
+                    individual: {
+                        icp: individualTotal,
+                        usd: currentPrice ? individualTotal * currentPrice.price : 0
+                    },
+                    bundled: {
+                        icp: bundledCost,
+                        usd: bundledUSD
+                    },
+                    savings: {
+                        icp: savings,
+                        usd: savingsUSD,
+                        percentage: (savings / individualTotal * 100).toFixed(1)
+                    },
+                    transactionCount: this.pendingTransactions.length
+                };
+            }
+            
+            async executeBundledTransactions() {
+                if (this.pendingTransactions.length === 0) {
+                    return { success: false, error: 'No transactions to execute' };
+                }
+                
+                if (!this.walletService || !connectedWallet) {
+                    return { success: false, error: 'Wallet not connected' };
+                }
+                
+                try {
+                    const bundleCost = this.estimateBundleCost();
+                    const wallet = this.walletService.getWalletByPrincipal(connectedWallet);
+                    
+                    if (!wallet) {
+                        return { success: false, error: 'Wallet not found' };
+                    }
+                    
+                    const currentBalance = parseInt(wallet.balance) || 0;
+                    const requiredBalance = ICPWalletRecovery.icpToE8s(bundleCost.bundled.icp);
+                    
+                    if (currentBalance < requiredBalance) {
+                        return {
+                            success: false,
+                            error: 'Insufficient balance for bundled transaction',
+                            required: bundleCost.bundled.icp,
+                            available: ICPWalletRecovery.formatICP(currentBalance)
+                        };
+                    }
+                    
+                    // Execute all transactions as a bundle
+                    const results = [];
+                    let totalCostE8s = 0;
+                    
+                    for (const transaction of this.pendingTransactions) {
+                        const result = await this.executeTransaction(transaction);
+                        results.push(result);
+                        
+                        if (result.success && result.cost) {
+                            totalCostE8s += ICPWalletRecovery.icpToE8s(result.cost);
+                        }
+                    }
+                    
+                    // Record bundled transaction
+                    const newBalance = currentBalance - requiredBalance;
+                    const bundleTransaction = await this.walletService.updateWalletBalanceWithTransaction(
+                        connectedWallet,
+                        newBalance,
+                        'bundled_transaction',
+                        `Executed ${this.pendingTransactions.length} bundled operations`,
+                        {
+                            type: 'transaction_bundle',
+                            operations: this.pendingTransactions.map(tx => tx.operation),
+                            totalCost: bundleCost.bundled.icp,
+                            savings: bundleCost.savings.icp,
+                            transactionCount: this.pendingTransactions.length
+                        }
+                    );
+                    
+                    // Clear pending transactions
+                    this.pendingTransactions = [];
+                    
+                    return {
+                        success: true,
+                        results,
+                        bundleCost,
+                        transactionId: bundleTransaction.transaction?.id,
+                        message: `Successfully executed ${results.length} operations with ${bundleCost.savings.percentage}% cost savings!`
+                    };
+                    
+                } catch (error) {
+                    return {
+                        success: false,
+                        error: `Bundle execution failed: ${error.message}`
+                    };
+                }
+            }
+            
+            async executeTransaction(transaction) {
+                // Execute individual transaction based on operation type
+                switch (transaction.operation) {
+                    case 'pet_purchase':
+                        return await this.executePetPurchase(transaction.data);
+                    case 'pet_sale':
+                        return await this.executePetSale(transaction.data);
+                    case 'battle_entry':
+                        return await this.executeBattleEntry(transaction.data);
+                    case 'quest_complete':
+                        return await this.executeQuestComplete(transaction.data);
+                    default:
+                        return { success: false, error: `Unknown operation: ${transaction.operation}` };
+                }
+            }
+            
+            async executePetPurchase(data) {
+                try {
+                    // Add pet to collection
+                    gameState.pets.push(data.pet);
+                    return {
+                        success: true,
+                        cost: data.price.icp,
+                        result: `Purchased ${data.pet.name}`
+                    };
+                } catch (error) {
+                    return { success: false, error: error.message };
+                }
+            }
+            
+            clearPendingTransactions() {
+                this.pendingTransactions = [];
+            }
+            
+            getPendingTransactions() {
+                return [...this.pendingTransactions];
+            }
+        }
+        
+        // Initialize transaction bundler
+        let transactionBundler = null;
+        
+        async function generateBattleRewards() {
+            if (!connectedWallet || !walletService) {
+                return ['No rewards (wallet not connected)'];
+            }
+            
+            const rewards = [];
+            
+            try {
+                // ICP reward (small amount)
+                const icpRewardAmount = Math.random() * 0.01 + 0.005;
+                const icpRewardE8s = ICPWalletRecovery.icpToE8s(icpRewardAmount.toFixed(4));
+                
+                // Add ICP to wallet
+                const wallet = walletService.getWalletByPrincipal(connectedWallet);
+                if (wallet) {
+                    const newBalance = (parseInt(wallet.balance) || 0) + icpRewardE8s;
+                    
+                    // Record reward transaction
+                    const transactionResult = await walletService.updateWalletBalanceWithTransaction(
+                        connectedWallet,
+                        newBalance,
+                        'game_reward',
+                        'Battle victory reward',
+                        {
+                            type: 'battle_reward',
+                            icpAmount: icpRewardAmount.toFixed(4),
+                            source: 'pvp_victory'
+                        }
+                    );
+                    
+                    if (transactionResult.success) {
+                        rewards.push(`${icpRewardAmount.toFixed(4)} ICP`);
+                        updateWalletDisplay();
+                    }
+                }
+                
+                // FEL tokens
+                const felReward = Math.floor(Math.random() * 50) + 25;
+                if (wallet) {
+                    wallet.felBalance = (wallet.felBalance || 0) + felReward;
+                    walletService.storeWallet(wallet);
+                    rewards.push(`${felReward} FEL tokens`);
+                }
+                
+                // Random item chance
+                if (Math.random() < 0.3) {
+                    const items = ['⚔️ Iron Sword', '🛡️ Steel Shield', '💎 Crystal Gem', '🔮 Magic Orb'];
+                    rewards.push(items[Math.floor(Math.random() * items.length)]);
+                }
+                
+            } catch (error) {
+                console.error('Error generating battle rewards:', error);
+                rewards.push('Error processing rewards');
+            }
+            
+            return rewards;
+        }
+        
+        // Quest System
+        function generateRandomQuest() {
+            const questTypes = [
+                {
+                    title: 'Explore the Ancient Ruins',
+                    description: 'Venture into the forgotten dungeon and discover its secrets.',
+                    objective: 'Visit 3 dungeon tiles',
+                    rewards: ['0.02 ICP', '100 FEL', 'Ancient Artifact']
+                },
+                {
+                    title: 'Tame the Wild Beasts',
+                    description: 'Capture and train wild creatures in the forest.',
+                    objective: 'Win 5 battles in forest areas',
+                    rewards: ['0.015 ICP', '75 FEL', 'Beast Whistle']
+                },
+                {
+                    title: 'Trading Route Establishment',
+                    description: 'Establish a profitable trading route between cities.',
+                    objective: 'Visit all city tiles and complete 3 trades',
+                    rewards: ['0.03 ICP', '150 FEL', 'Merchant Badge']
+                }
+            ];
+            
+            return questTypes[Math.floor(Math.random() * questTypes.length)];
+        }
+        
+        function findNewQuest() {
+            const quest = generateRandomQuest();
+            document.getElementById('questDescription').innerHTML = `
+                <h4>${quest.title}</h4>
+                <p style="margin: 10px 0;">${quest.description}</p>
+                <div style="color: #ffa502;"><strong>Objective:</strong> ${quest.objective}</div>
+            `;
+            document.getElementById('questRewards').innerHTML = quest.rewards.map(r => `• ${r}`).join('<br>');
+            
+            window.currentQuest = quest;
+            document.getElementById('questModal').style.display = 'flex';
+        }
+        
+        function acceptQuest() {
+            if (window.currentQuest) {
+                gameState.quests.push({
+                    ...window.currentQuest,
+                    id: Date.now(),
+                    progress: 0,
+                    accepted: Date.now()
+                });
+                updateQuestLog();
+                document.getElementById('questModal').style.display = 'none';
+            }
+        }
+        
+        function declineQuest() {
+            document.getElementById('questModal').style.display = 'none';
+        }
+        
+        function updateQuestLog() {
+            const questLog = document.getElementById('questLog');
+            questLog.innerHTML = '';
+            
+            gameState.quests.forEach(quest => {
+                const questItem = document.createElement('div');
+                questItem.className = 'quest-item';
+                questItem.innerHTML = `
+                    <div style="font-weight: bold;">${quest.title}</div>
+                    <div style="font-size: 10px; color: #ccc; margin: 2px 0;">${quest.objective}</div>
+                    <div style="font-size: 10px; color: #ffa502;">Progress: ${quest.progress || 0}%</div>
+                `;
+                questLog.appendChild(questItem);
+            });
+            
+            if (gameState.quests.length === 0) {
+                questLog.innerHTML = '<div style="text-align: center; color: #666;">No active quests</div>';
+            }
+        }
+        
+        // Utility Functions
+        function closePetShop() {
+            document.getElementById('petShopModal').style.display = 'none';
+        }
+        
+        // Cost Estimation Functions
+        function showTransactionCostEstimate(operation, data) {
+            if (!transactionBundler) {
+                alert('Transaction bundler not initialized');
+                return;
+            }
+            
+            const costEstimate = transactionBundler.estimateOperationCost(operation, data);
+            
+            // Store current transaction data
+            window.currentTransactionEstimate = { operation, data, costEstimate };
+            
+            // Update modal content
+            document.getElementById('operationTitle').textContent = getOperationDisplayName(operation);
+            document.getElementById('operationDescription').textContent = getOperationDescription(operation, data);
+            
+            // Update cost breakdown
+            const baseOpCost = transactionBundler.costEstimates.operationCosts[operation];
+            document.getElementById('baseCostDisplay').textContent = `${baseOpCost.base.toFixed(4)} ICP`;
+            document.getElementById('complexityDisplay').textContent = `${transactionBundler.costEstimates.complexityMultiplier[baseOpCost.complexity]}x (${baseOpCost.complexity})`;
+            document.getElementById('networkFeeDisplay').textContent = `${transactionBundler.costEstimates.baseTransactionCost} ICP`;
+            document.getElementById('totalCostDisplay').textContent = `${costEstimate.icp.toFixed(4)} ICP`;
+            document.getElementById('usdCostDisplay').textContent = `$${costEstimate.usd.toFixed(4)}`;
+            
+            // Update bundling benefit
+            const savingsPercent = (transactionBundler.costEstimates.bundleDiscount * 100).toFixed(0);
+            document.getElementById('bundleSavingsDisplay').textContent = `${savingsPercent}% off total cost`;
+            
+            // Show modal
+            document.getElementById('costEstimationModal').style.display = 'flex';
+        }
+        
+        function getOperationDisplayName(operation) {
+            const names = {
+                pet_purchase: 'Pet Purchase',
+                pet_sale: 'Pet Sale',
+                battle_entry: 'Battle Entry',
+                quest_complete: 'Quest Completion',
+                marketplace_list: 'Marketplace Listing',
+                nft_transfer: 'NFT Transfer'
+            };
+            return names[operation] || operation.replace('_', ' ').toUpperCase();
+        }
+        
+        function getOperationDescription(operation, data) {
+            switch (operation) {
+                case 'pet_purchase':
+                    return `Purchase ${data.pet?.name || 'NFT Pet'} (${data.pet?.rarity || 'unknown'} ${data.pet?.class || 'pet'}) for ${data.price?.icp || '0'} ICP`;
+                case 'pet_sale':
+                    return `Sell ${data.pet?.name || 'NFT Pet'} for ${data.price?.icp || '0'} ICP`;
+                case 'battle_entry':
+                    return 'Enter PvP battle with entry fee and potential rewards';
+                case 'quest_complete':
+                    return 'Complete quest and claim ICP rewards';
+                default:
+                    return 'Execute blockchain operation';
+            }
+        }
+        
+        function closeCostEstimation() {
+            document.getElementById('costEstimationModal').style.display = 'none';
+            window.currentTransactionEstimate = null;
+        }
+        
+        async function confirmTransactionWithCost() {
+            if (!window.currentTransactionEstimate) {
+                alert('No transaction data found');
+                return;
+            }
+            
+            const { operation, data } = window.currentTransactionEstimate;
+            
+            closeCostEstimation();
+            
+            // Execute transaction immediately
+            switch (operation) {
+                case 'pet_purchase':
+                    await executePetPurchaseDirectly(data.pet, data.price);
+                    break;
+                default:
+                    alert('Direct execution not implemented for this operation');
+            }
+        }
+        
+        function addToBundleFromEstimate() {
+            if (!window.currentTransactionEstimate) {
+                alert('No transaction data found');
+                return;
+            }
+            
+            const { operation, data } = window.currentTransactionEstimate;
+            
+            if (!transactionBundler) {
+                alert('Transaction bundler not initialized');
+                return;
+            }
+            
+            transactionBundler.addTransaction(operation, data);
+            updateBundleDisplay();
+            closeCostEstimation();
+            
+            alert('Transaction added to bundle! You can add more transactions or execute the bundle.');
+        }
+        
+        function updateBundleDisplay() {
+            if (!transactionBundler) return;
+            
+            const pendingTxs = transactionBundler.getPendingTransactions();
+            const bundleSection = document.getElementById('transactionBundler');
+            const bundleStatus = document.getElementById('bundleStatus');
+            const costEstimate = document.getElementById('costEstimate');
+            const executeBtn = document.getElementById('executeBundleBtn');
+            const clearBtn = document.getElementById('clearBundleBtn');
+            
+            if (pendingTxs.length === 0) {
+                bundleSection.style.display = 'none';
+                bundleStatus.textContent = 'No pending transactions';
+                costEstimate.style.display = 'none';
+                executeBtn.style.display = 'none';
+                clearBtn.style.display = 'none';
+            } else {
+                bundleSection.style.display = 'block';
+                bundleStatus.textContent = `${pendingTxs.length} transaction(s) pending`;
+                
+                const bundleCost = transactionBundler.estimateBundleCost();
+                document.getElementById('individualCost').textContent = `${bundleCost.individual.icp.toFixed(4)} ICP`;
+                document.getElementById('bundledCost').textContent = `${bundleCost.bundled.icp.toFixed(4)} ICP`;
+                document.getElementById('savingsAmount').textContent = `${bundleCost.savings.icp.toFixed(4)} ICP (${bundleCost.savings.percentage}%)`;
+                
+                costEstimate.style.display = 'block';
+                executeBtn.style.display = 'inline-block';
+                clearBtn.style.display = 'inline-block';
+            }
+        }
+        
+        async function executeBundledTransactions() {
+            if (!transactionBundler) {
+                alert('Transaction bundler not initialized');
+                return;
+            }
+            
+            if (transactionBundler.getPendingTransactions().length === 0) {
+                alert('No transactions to execute');
+                return;
+            }
+            
+            const bundleCost = transactionBundler.estimateBundleCost();
+            
+            if (!confirm(`Execute ${bundleCost.transactionCount} bundled transactions?\n\nTotal Cost: ${bundleCost.bundled.icp.toFixed(4)} ICP\nSavings: ${bundleCost.savings.icp.toFixed(4)} ICP (${bundleCost.savings.percentage}%)\n\nThis action cannot be undone.`)) {
+                return;
+            }
+            
+            try {
+                const result = await transactionBundler.executeBundledTransactions();
+                
+                if (result.success) {
+                    renderPets();
+                    updateWalletDisplay();
+                    updateBundleDisplay();
+                    
+                    alert(result.message);
+                } else {
+                    alert('Bundle execution failed: ' + result.error);
+                }
+            } catch (error) {
+                alert('Error executing bundle: ' + error.message);
+            }
+        }
+        
+        function clearTransactionBundle() {
+            if (!transactionBundler) return;
+            
+            if (confirm('Clear all pending transactions from bundle?')) {
+                transactionBundler.clearPendingTransactions();
+                updateBundleDisplay();
+            }
+        }
+        
+        // Updated pet purchase function with cost estimation
+        async function buyPet(pet, price) {
+            if (!connectedWallet || !walletService) {
+                alert('⚠️ Please connect your wallet first!');
+                return;
+            }
+            
+            // Show cost estimation first
+            showTransactionCostEstimate('pet_purchase', {
+                pet: pet,
+                price: price,
+                rarity: pet.rarity
+            });
+        }
+        
+        // Direct pet purchase (bypassing bundling)
+        async function executePetPurchaseDirectly(pet, price) {
+            if (!connectedWallet || !walletService) {
+                alert('⚠️ Please connect your wallet first!');
+                return;
+            }
+            
+            const wallet = walletService.getWalletByPrincipal(connectedWallet);
+            if (!wallet) {
+                alert('Wallet not found. Please reconnect.');
+                return;
+            }
+            
+            const costInE8s = ICPWalletRecovery.icpToE8s(price.icp);
+            const currentBalance = parseInt(wallet.balance) || 0;
+            
+            if (currentBalance < costInE8s) {
+                alert(`Insufficient ICP balance!\n\nRequired: ${price.icp} ICP ($${price.usd})\nCurrent: ${ICPWalletRecovery.formatICP(currentBalance)} ICP\n\nYou need ${ICPWalletRecovery.formatICP(costInE8s - currentBalance)} more ICP.`);
+                return;
+            }
+            
+            try {
+                // Deduct from wallet balance
+                const newBalance = currentBalance - costInE8s;
+                
+                // Record transaction
+                const transactionResult = await walletService.updateWalletBalanceWithTransaction(
+                    connectedWallet,
+                    newBalance,
+                    'game_purchase',
+                    `Purchased NFT pet: ${pet.name} (${pet.class})`,
+                    {
+                        type: 'pet_purchase',
+                        petId: pet.id,
+                        petName: pet.name,
+                        petClass: pet.class,
+                        petRarity: pet.rarity,
+                        costICP: price.icp,
+                        costUSD: price.usd
+                    }
+                );
+                
+                if (transactionResult.success) {
+                    // Add pet to collection
+                    gameState.pets.push(pet);
+                    renderPets();
+                    updateWalletDisplay();
+                    closePetShop();
+                    
+                    alert(`✅ ${pet.name} purchased successfully!\n\nNFT Pet added to your collection.\nTransaction recorded on blockchain.`);
+                } else {
+                    alert('Transaction failed: ' + transactionResult.error);
+                }
+            } catch (error) {
+                alert('Error processing purchase: ' + error.message);
+            }
+        }
+        
+        // Enhanced quest completion with cost estimation
+        async function completeQuestWithCost(questIndex) {
+            if (!connectedWallet || !walletService) {
+                alert('⚠️ Please connect your wallet first!');
+                return;
+            }
+            
+            const quest = gameState.quests[questIndex];
+            if (!quest || quest.status !== 'completed') {
+                alert('Quest not ready for completion!');
+                return;
+            }
+            
+            // Show cost estimation for quest completion transaction
+            showTransactionCostEstimate('quest_complete', {
+                quest: quest,
+                reward: {
+                    icp: quest.icpReward,
+                    usd: quest.icpReward * (window.currentICPPrice || 10)
+                }
+            });
+        }
+        
+        // Enhanced battle entry with cost estimation
+        async function enterBattleWithCost(opponent) {
+            if (!connectedWallet || !walletService) {
+                alert('⚠️ Please connect your wallet first!');
+                return;
+            }
+            
+            const entryFee = 0.01; // 0.01 ICP entry fee
+            const potentialReward = entryFee * 1.8; // 80% of combined entry fees (minus platform fee)
+            
+            showTransactionCostEstimate('battle_entry', {
+                opponent: opponent,
+                entryFee: {
+                    icp: entryFee,
+                    usd: entryFee * (window.currentICPPrice || 10)
+                },
+                potentialReward: {
+                    icp: potentialReward,
+                    usd: potentialReward * (window.currentICPPrice || 10)
+                }
+            });
+        }
+        
+        function selectPet(index) {
+            // Pet selection logic for battles, etc.
+            console.log('Selected pet:', gameState.pets[index]);
+        }
+        
+        function exploreArea() {
+            const messages = [
+                'You discovered a hidden treasure chest!',
+                'A rare herb grows nearby...',
+                'Ancient runes are carved into this rock.',
+                'You hear mysterious sounds in the distance.',
+                'The air feels charged with magical energy.'
+            ];
+            alert(messages[Math.floor(Math.random() * messages.length)]);
+        }
+        
+        function searchForPlayers() {
+            const nearbyCount = Math.floor(Math.random() * 5) + 1;
+            document.getElementById('playerCount').textContent = `Players: ${nearbyCount}`;
+            
+            if (nearbyCount > 2) {
+                alert('You spot several other adventurers in the area. Some might be looking for a challenge...');
+                if (Math.random() < 0.4) {
+                    setTimeout(triggerPlayerEncounter, 2000);
+                }
+            }
+        }
+        
+        function updateOtherPlayers() {
+            // Simulate other players on the map
+            const existingPlayers = document.querySelectorAll('.other-player');
+            existingPlayers.forEach(p => p.remove());
+            
+            const playerCount = Math.floor(Math.random() * 3) + 1;
+            for (let i = 0; i < playerCount; i++) {
+                const x = Math.floor(Math.random() * 12);
+                const y = Math.floor(Math.random() * 8);
+                
+                if (x !== gameState.player.x || y !== gameState.player.y) {
+                    const otherPlayer = document.createElement('div');
+                    otherPlayer.className = 'player other-player';
+                    otherPlayer.textContent = '👤';
+                    
+                    const tile = document.querySelector(`[data-x="${x}"][data-y="${y}"]`);
+                    if (tile) {
+                        const rect = tile.getBoundingClientRect();
+                        const mapRect = document.querySelector('.world-map').getBoundingClientRect();
+                        
+                        otherPlayer.style.left = (rect.left - mapRect.left + rect.width/2 - 15) + 'px';
+                        otherPlayer.style.top = (rect.top - mapRect.top + rect.height/2 - 15) + 'px';
+                        
+                        document.querySelector('.world-map').appendChild(otherPlayer);
+                    }
+                }
+            }
+        }
+        
+        function updateMinimap() {
+            const minimap = document.getElementById('minimap');
+            minimap.innerHTML = '';
+            
+            const playerDot = document.createElement('div');
+            playerDot.className = 'minimap-player';
+            playerDot.style.left = (gameState.player.x / 12 * 100) + '%';
+            playerDot.style.top = (gameState.player.y / 8 * 100) + '%';
+            minimap.appendChild(playerDot);
+        }
+        
+        function openMarketplace() {
+            alert('Marketplace coming soon! Trade your NFT pets and items with other players.');
+        }
+        
+        function openTradingPost() {
+            alert('Trading Post coming soon! Direct peer-to-peer trading with secure escrow.');
+        }
+        
+        function breedPets() {
+            if (gameState.pets.length < 2) {
+                alert('You need at least 2 pets to breed!');
+                return;
+            }
+            alert('Pet breeding coming soon! Combine genetics to create unique offspring.');
+        }
+        
+        function teleportToCity() {
+            // Move player to a random city tile
+            const cityTiles = [];
+            document.querySelectorAll('.map-tile.city').forEach(tile => {
+                cityTiles.push({
+                    x: parseInt(tile.dataset.x),
+                    y: parseInt(tile.dataset.y)
+                });
+            });
+            
+            if (cityTiles.length > 0) {
+                const randomCity = cityTiles[Math.floor(Math.random() * cityTiles.length)];
+                movePlayer(randomCity.x, randomCity.y);
+                alert('Teleported to the nearest city!');
+            }
+        }
+        
+        // Wallet Integration Functions
+        function connectGameWallet() {
+            document.getElementById('walletModal').style.display = 'flex';
+        }
+        
+        function createGameWallet() {
+            document.getElementById('walletModal').style.display = 'flex';
+        }
+        
+        function closeWalletModal() {
+            document.getElementById('walletModal').style.display = 'none';
+            document.getElementById('walletMnemonic').value = '';
+        }
+        
+        async function generateNewWallet() {
+            try {
+                if (!walletService) {
+                    alert('Wallet service not initialized');
+                    return;
+                }
+                
+                const result = await walletService.createWallet();
+                
+                if (result.success) {
+                    document.getElementById('newWalletMnemonic').textContent = result.wallet.mnemonic;
+                    document.getElementById('walletModal').style.display = 'none';
+                    document.getElementById('newWalletModal').style.display = 'flex';
+                    
+                    // Store wallet data temporarily
+                    window.tempWallet = result.wallet;
+                } else {
+                    alert('Failed to create wallet: ' + result.error);
+                }
+            } catch (error) {
+                alert('Error creating wallet: ' + error.message);
+            }
+        }
+        
+        async function importWalletFromMnemonic() {
+            try {
+                const mnemonic = document.getElementById('walletMnemonic').value.trim();
+                
+                if (!mnemonic) {
+                    alert('Please enter your recovery phrase');
+                    return;
+                }
+                
+                if (!walletService) {
+                    alert('Wallet service not initialized');
+                    return;
+                }
+                
+                const result = await walletService.recoverWallet(mnemonic, 0);
+                
+                if (result.success) {
+                    connectedWallet = result.wallet.principal;
+                    updateWalletDisplay();
+                    closeWalletModal();
+                    
+                    alert('Wallet imported successfully! Welcome back to DfinyFelps.');
+                } else {
+                    alert('Failed to import wallet: ' + result.error);
+                }
+            } catch (error) {
+                alert('Error importing wallet: ' + error.message);
+            }
+        }
+        
+        function copyNewMnemonic() {
+            const mnemonic = document.getElementById('newWalletMnemonic').textContent;
+            navigator.clipboard.writeText(mnemonic).then(() => {
+                alert('Recovery phrase copied to clipboard! Store it safely.');
+            }).catch(() => {
+                // Fallback
+                const textArea = document.createElement('textarea');
+                textArea.value = mnemonic;
+                document.body.appendChild(textArea);
+                textArea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textArea);
+                alert('Recovery phrase copied! Store it safely.');
+            });
+        }
+        
+        function confirmWalletSaved() {
+            if (!window.tempWallet) {
+                alert('No wallet data found');
+                return;
+            }
+            
+            connectedWallet = window.tempWallet.principal;
+            updateWalletDisplay();
+            
+            document.getElementById('newWalletModal').style.display = 'none';
+            
+            alert('Wallet connected! You can now play DfinyFelps with real NFT pets.');
+            
+            // Clean up
+            delete window.tempWallet;
+        }
+        
+        function openWalletManager() {
+            if (!connectedWallet) {
+                alert('No wallet connected');
+                return;
+            }
+            
+            updateWalletManagerDisplay();
+            document.getElementById('walletManagerModal').style.display = 'flex';
+        }
+        
+        function closeWalletManager() {
+            document.getElementById('walletManagerModal').style.display = 'none';
+        }
+        
+        function updateWalletManagerDisplay() {
+            if (connectedWallet && walletService) {
+                const wallet = walletService.getWalletByPrincipal(connectedWallet);
+                if (wallet) {
+                    document.getElementById('managerPrincipal').textContent = wallet.principal;
+                    document.getElementById('managerICP').textContent = ICPWalletRecovery.formatICP(wallet.balance);
+                    
+                    const usdValue = walletService.calculateUSDValue(ICPWalletRecovery.formatICP(wallet.balance));
+                    document.getElementById('managerUSD').textContent = usdValue ? `$${usdValue.usd.toFixed(2)}` : '$0.00';
+                }
+            }
+        }
+        
+        function showMnemonic() {
+            if (!connectedWallet || !walletService) {
+                alert('No wallet connected');
+                return;
+            }
+            
+            const wallet = walletService.getWalletByPrincipal(connectedWallet);
+            if (wallet) {
+                if (confirm('⚠️ Are you sure you want to display your recovery phrase?\n\nOnly do this in a secure, private environment.')) {
+                    alert(`Your 12-word recovery phrase:\n\n${wallet.mnemonic}\n\n⚠️ Keep this safe and never share it!`);
+                }
+            }
+        }
+        
+        function openMobileWallet() {
+            window.open('mobile_wallet_app.html', '_blank');
+        }
+        
+        function disconnectWallet() {
+            if (confirm('Are you sure you want to disconnect your wallet?\n\nYou will need your recovery phrase to reconnect.')) {
+                connectedWallet = null;
+                updateWalletDisplay();
+                closeWalletManager();
+                alert('Wallet disconnected. Your pets and progress are saved with your recovery phrase.');
+            }
+        }
+        
+        // Initialize Game
+        async function initGame() {
+            try {
+                // Initialize wallet service
+                walletService = new ICPWalletRecovery('local');
+                await walletService.initialize();
+                
+                // Load existing wallet if available
+                const wallets = walletService.getStoredWallets();
+                if (wallets.length > 0) {
+                    connectedWallet = wallets[0].principal;
+                    updateWalletDisplay();
+                }
+                
+                // Generate map first
+                generateMap();
+                
+                // Position player at starting location
+                movePlayer(1, 1);
+                
+                // Only generate initial pets if wallet is connected
+                if (connectedWallet) {
+                    // Generate initial pets for connected wallets
+                    for (let i = 0; i < 2; i++) {
+                        gameState.pets.push(generateRandomPet());
+                    }
+                }
+                
+                // Initial render
+                renderPets();
+                updateQuestLog();
+                updateOtherPlayers();
+                
+                // Start game loop
+                setInterval(gameLoop, 10000); // Update every 10 seconds
+                
+            } catch (error) {
+                console.error('Failed to initialize game:', error);
+                alert('Failed to initialize game. Please check your connection.');
+            }
+        }
+        
+        function updateWalletDisplay() {
+            if (connectedWallet && walletService) {
+                const wallet = walletService.getWalletByPrincipal(connectedWallet);
+                if (wallet) {
+                    // Show connected wallet UI
+                    document.getElementById('walletConnected').style.display = 'block';
+                    document.getElementById('walletDisconnected').style.display = 'none';
+                    
+                    // Update wallet values
+                    document.getElementById('icpBalance').textContent = ICPWalletRecovery.formatICP(wallet.balance);
+                    document.getElementById('felBalance').textContent = wallet.felBalance.toString();
+                    document.getElementById('walletPrincipal').textContent = wallet.principal.slice(0, 8) + '...';
+                    
+                    const usdValue = walletService.calculateUSDValue(ICPWalletRecovery.formatICP(wallet.balance));
+                    document.getElementById('usdValue').textContent = usdValue ? `$${usdValue.usd.toFixed(2)}` : '$0.00';
+                    
+                    // Load pets for this wallet
+                    loadWalletPets();
+                } else {
+                    showDisconnectedWallet();
+                }
+            } else {
+                showDisconnectedWallet();
+            }
+        }
+        
+        function showDisconnectedWallet() {
+            document.getElementById('walletConnected').style.display = 'none';
+            document.getElementById('walletDisconnected').style.display = 'block';
+            
+            // Clear pet collection when wallet disconnected
+            gameState.pets = [];
+            renderPets();
+        }
+        
+        function loadWalletPets() {
+            if (!connectedWallet) return;
+            
+            // Load pets associated with this wallet
+            // For now, generate some default pets if none exist
+            if (gameState.pets.length === 0) {
+                for (let i = 0; i < 2; i++) {
+                    gameState.pets.push(generateRandomPet());
+                }
+                renderPets();
+            }
+        }
+        
+        function gameLoop() {
+            // Update other players
+            updateOtherPlayers();
+            
+            // Random events
+            if (Math.random() < 0.1) {
+                const events = [
+                    'A shooting star crosses the sky...',
+                    'You hear distant roars from the mountains.',
+                    'Mysterious lights dance in the forest.',
+                    'The ground trembles slightly beneath your feet.'
+                ];
+                console.log('World Event:', events[Math.floor(Math.random() * events.length)]);
+            }
+            
+            // Update wallet display
+            updateWalletDisplay();
+        }
+        
+        // Start the game when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            initGame();
+            
+            // Initialize cost estimation modal event listeners
+            const costModal = document.getElementById('costEstimationModal');
+            const closeCostBtn = document.querySelector('#costEstimationModal .close');
+            const confirmBtn = document.getElementById('confirmTransactionBtn');
+            const addToBundleBtn = document.getElementById('addToBundleBtn');
+            
+            // Close modal handlers
+            if (closeCostBtn) {
+                closeCostBtn.addEventListener('click', closeCostEstimation);
+            }
+            
+            if (costModal) {
+                costModal.addEventListener('click', function(e) {
+                    if (e.target === costModal) {
+                        closeCostEstimation();
+                    }
+                });
+            }
+            
+            // Transaction action buttons
+            if (confirmBtn) {
+                confirmBtn.addEventListener('click', confirmTransactionWithCost);
+            }
+            
+            if (addToBundleBtn) {
+                addToBundleBtn.addEventListener('click', addToBundleFromEstimate);
+            }
+            
+            // Bundle management buttons
+            const executeBundleBtn = document.getElementById('executeBundleBtn');
+            const clearBundleBtn = document.getElementById('clearBundleBtn');
+            
+            if (executeBundleBtn) {
+                executeBundleBtn.addEventListener('click', executeBundledTransactions);
+            }
+            
+            if (clearBundleBtn) {
+                clearBundleBtn.addEventListener('click', clearTransactionBundle);
+            }
+            
+            // Initialize bundle display
+            updateBundleDisplay();
+        });
+        
+        // Keyboard controls
+        document.addEventListener('keydown', (e) => {
+            const { x, y } = gameState.player;
+            switch(e.key) {
+                case 'ArrowUp':
+                case 'w':
+                    if (y > 0) movePlayer(x, y - 1);
+                    break;
+                case 'ArrowDown':
+                case 's':
+                    if (y < 7) movePlayer(x, y + 1);
+                    break;
+                case 'ArrowLeft':
+                case 'a':
+                    if (x > 0) movePlayer(x - 1, y);
+                    break;
+                case 'ArrowRight':
+                case 'd':
+                    if (x < 11) movePlayer(x + 1, y);
+                    break;
+                case ' ':
+                    exploreArea();
+                    break;
+                case 'q':
+                    findNewQuest();
+                    break;
+            }
+        });
+    </script>
+</body>
+</html>

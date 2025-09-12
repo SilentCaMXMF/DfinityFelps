@@ -1,0 +1,1205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#1a1a2e">
+    <title>DfinyFelps - Mobile Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            color: white;
+            height: 100vh;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        /* Mobile Navigation */
+        .mobile-nav {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            z-index: 1000;
+        }
+        
+        .nav-toggle {
+            background: rgba(233, 69, 96, 0.9);
+            border: none;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            color: white;
+            font-size: 20px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+        }
+        
+        .nav-menu {
+            position: absolute;
+            top: 60px;
+            right: 0;
+            background: rgba(22, 33, 62, 0.95);
+            border-radius: 10px;
+            min-width: 200px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(10px);
+            display: none;
+            border: 1px solid rgba(233, 69, 96, 0.3);
+        }
+        
+        .nav-menu.show {
+            display: block;
+        }
+        
+        .nav-item {
+            padding: 15px 20px;
+            cursor: pointer;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            transition: background 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .nav-item:last-child {
+            border-bottom: none;
+        }
+        
+        .nav-item:hover {
+            background: rgba(233, 69, 96, 0.2);
+        }
+        
+        /* Full-screen game map */
+        .game-container {
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .map-container {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px;
+        }
+        
+        #worldMap {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 2px;
+            max-width: 95vw;
+            max-height: 85vh;
+            aspect-ratio: 12/8;
+        }
+        
+        .tile {
+            aspect-ratio: 1;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: clamp(12px, 3vw, 16px);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            position: relative;
+        }
+        
+        .tile:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.3);
+        }
+        
+        .tile.forest { background: linear-gradient(45deg, #228B22, #32CD32); }
+        .tile.desert { background: linear-gradient(45deg, #DAA520, #FFD700); }
+        .tile.water { background: linear-gradient(45deg, #4682B4, #87CEEB); }
+        .tile.mountain { background: linear-gradient(45deg, #696969, #A9A9A9); }
+        .tile.city { background: linear-gradient(45deg, #8B008B, #BA55D3); }
+        .tile.dungeon { background: linear-gradient(45deg, #800000, #DC143C); }
+        
+        .player {
+            position: absolute;
+            font-size: clamp(16px, 4vw, 20px);
+            z-index: 10;
+            animation: pulse 1s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+        }
+        
+        .other-player {
+            position: absolute;
+            font-size: clamp(12px, 3vw, 14px);
+            z-index: 9;
+            opacity: 0.8;
+        }
+        
+        /* Mobile Status Bar */
+        .mobile-status {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(22, 33, 62, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 10px;
+            border-top: 1px solid rgba(233, 69, 96, 0.3);
+        }
+        
+        .status-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 10px;
+            text-align: center;
+            font-size: 12px;
+        }
+        
+        .status-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .status-value {
+            font-weight: bold;
+            color: #00ff88;
+        }
+        
+        .status-label {
+            color: #ccc;
+            font-size: 10px;
+        }
+        
+        /* Page containers for different views */
+        .page {
+            display: none;
+            width: 100vw;
+            height: 100vh;
+            position: fixed;
+            top: 0;
+            left: 0;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            z-index: 2000;
+        }
+        
+        .page.active {
+            display: block;
+        }
+        
+        .page-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 15px 20px;
+            background: rgba(22, 33, 62, 0.9);
+            border-bottom: 1px solid rgba(233, 69, 96, 0.3);
+        }
+        
+        .page-title {
+            color: #e94560;
+            font-size: 18px;
+            font-weight: bold;
+        }
+        
+        .back-btn {
+            background: rgba(233, 69, 96, 0.8);
+            border: none;
+            border-radius: 20px;
+            padding: 8px 15px;
+            color: white;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        
+        .page-content {
+            padding: 20px;
+            height: calc(100vh - 60px);
+            overflow-y: auto;
+        }
+        
+        /* Wallet page styles */
+        .wallet-section {
+            background: rgba(22, 33, 62, 0.8);
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .wallet-section h3 {
+            color: #0f4c75;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+        
+        .balance-item {
+            display: flex;
+            justify-content: space-between;
+            margin: 8px 0;
+            padding: 5px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .balance-label {
+            color: #ccc;
+            font-size: 14px;
+        }
+        
+        .balance-value {
+            color: #00ff88;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        
+        .btn-mobile {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            background: linear-gradient(45deg, #16213e, #0f4c75);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-mobile:hover {
+            background: linear-gradient(45deg, #0f4c75, #e94560);
+        }
+        
+        .btn-mobile.primary {
+            background: linear-gradient(45deg, #e94560, #ff6b7a);
+        }
+        
+        .btn-mobile.success {
+            background: linear-gradient(45deg, #00ff88, #00cc6a);
+        }
+        
+        /* Marketplace styles */
+        .pet-card {
+            background: rgba(15, 52, 96, 0.3);
+            border-radius: 8px;
+            padding: 15px;
+            margin: 10px 0;
+            border-left: 3px solid #00ff88;
+        }
+        
+        .pet-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .pet-name {
+            font-weight: bold;
+            color: #00ff88;
+        }
+        
+        .pet-rarity {
+            font-size: 12px;
+            padding: 3px 8px;
+            border-radius: 12px;
+            background: rgba(233, 69, 96, 0.3);
+            color: #ff6b7a;
+        }
+        
+        .pet-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin: 10px 0;
+            font-size: 12px;
+        }
+        
+        .pet-price {
+            text-align: center;
+            font-size: 16px;
+            font-weight: bold;
+            color: #3742fa;
+            margin: 10px 0;
+        }
+        
+        /* Loading and notifications */
+        .loading-mobile {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 3000;
+            background: rgba(0, 0, 0, 0.8);
+            border-radius: 10px;
+            padding: 20px;
+            color: white;
+            text-align: center;
+        }
+        
+        .notification {
+            position: fixed;
+            top: 70px;
+            right: 10px;
+            left: 10px;
+            background: rgba(22, 33, 62, 0.95);
+            border-radius: 8px;
+            padding: 15px;
+            border-left: 4px solid #00ff88;
+            z-index: 2500;
+            backdrop-filter: blur(10px);
+            display: none;
+        }
+        
+        .notification.show {
+            display: block;
+            animation: slideIn 0.3s ease;
+        }
+        
+        @keyframes slideIn {
+            from { transform: translateY(-20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        
+        /* Map return button */
+        .map-return {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(233, 69, 96, 0.9);
+            border: none;
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            color: white;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            z-index: 2100;
+        }
+    </style>
+</head>
+<body>
+    <!-- Main Game View -->
+    <div id="gamePage" class="page active">
+        <!-- Mobile Navigation -->
+        <div class="mobile-nav">
+            <button class="nav-toggle" id="navToggle">☰</button>
+            <div class="nav-menu" id="navMenu">
+                <div class="nav-item" onclick="showPage('walletPage')">
+                    💰 Wallet Manager
+                </div>
+                <div class="nav-item" onclick="showPage('marketplacePage')">
+                    🛒 Pet Marketplace
+                </div>
+                <div class="nav-item" onclick="showPage('battlePage')">
+                    ⚔️ Battle Arena
+                </div>
+                <div class="nav-item" onclick="showPage('questPage')">
+                    📜 Quest Board
+                </div>
+                <div class="nav-item" onclick="showPage('inventoryPage')">
+                    🎒 My Collection
+                </div>
+                <div class="nav-item" onclick="showNotification('Coming soon!')">
+                    ⚙️ Settings
+                </div>
+            </div>
+        </div>
+        
+        <!-- Full Screen Game Map -->
+        <div class="game-container">
+            <div class="map-container">
+                <div id="worldMap"></div>
+            </div>
+            
+            <!-- Mobile Status Bar -->
+            <div class="mobile-status">
+                <div class="status-grid">
+                    <div class="status-item">
+                        <div class="status-value" id="mobileIcpBalance">0.00</div>
+                        <div class="status-label">ICP</div>
+                    </div>
+                    <div class="status-item">
+                        <div class="status-value" id="mobileFelBalance">0</div>
+                        <div class="status-label">FEL</div>
+                    </div>
+                    <div class="status-item">
+                        <div class="status-value" id="mobilePetCount">0</div>
+                        <div class="status-label">PETS</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Wallet Manager Page -->
+    <div id="walletPage" class="page">
+        <div class="page-header">
+            <div class="page-title">💰 Wallet Manager</div>
+            <button class="back-btn" onclick="showPage('gamePage')">🗺️ Map</button>
+        </div>
+        <div class="page-content">
+            <div class="wallet-section">
+                <h3>💳 Balance</h3>
+                <div class="balance-item">
+                    <div class="balance-label">ICP Balance</div>
+                    <div class="balance-value" id="walletIcpBalance">0.00 ICP</div>
+                </div>
+                <div class="balance-item">
+                    <div class="balance-label">USD Value</div>
+                    <div class="balance-value" id="walletUsdValue">$0.00</div>
+                </div>
+                <div class="balance-item">
+                    <div class="balance-label">FEL Tokens</div>
+                    <div class="balance-value" id="walletFelBalance">0 FEL</div>
+                </div>
+            </div>
+            
+            <div class="wallet-section">
+                <h3>💸 Quick Actions</h3>
+                <button class="btn-mobile primary" onclick="showDepositForm()">📥 Deposit ICP</button>
+                <button class="btn-mobile" onclick="showWithdrawForm()">📤 Withdraw ICP</button>
+                <button class="btn-mobile success" onclick="refreshWallet()">🔄 Refresh Balance</button>
+            </div>
+            
+            <div class="wallet-section">
+                <h3>🔧 Wallet Management</h3>
+                <button class="btn-mobile" onclick="showWalletList()">📋 My Wallets</button>
+                <button class="btn-mobile" onclick="createNewWallet()">➕ Create New Wallet</button>
+                <button class="btn-mobile" onclick="importWallet()">📥 Import Wallet</button>
+                <button class="btn-mobile" onclick="exportCurrentWallet()">📤 Export Current</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Pet Marketplace Page -->
+    <div id="marketplacePage" class="page">
+        <div class="page-header">
+            <div class="page-title">🛒 Pet Marketplace</div>
+            <button class="back-btn" onclick="showPage('gamePage')">🗺️ Map</button>
+        </div>
+        <div class="page-content">
+            <div class="wallet-section">
+                <h3>🛍️ Available Pets</h3>
+                <div id="petMarketplace"></div>
+            </div>
+            
+            <div class="wallet-section">
+                <button class="btn-mobile primary" onclick="generateNewPets()">🔄 Refresh Shop</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Battle Arena Page -->
+    <div id="battlePage" class="page">
+        <div class="page-header">
+            <div class="page-title">⚔️ Battle Arena</div>
+            <button class="back-btn" onclick="showPage('gamePage')">🗺️ Map</button>
+        </div>
+        <div class="page-content">
+            <div class="wallet-section">
+                <h3>🎯 Find Opponent</h3>
+                <button class="btn-mobile primary" onclick="searchForBattle()">🔍 Search for Battle</button>
+                <button class="btn-mobile" onclick="joinTournament()">🏆 Join Tournament</button>
+            </div>
+            
+            <div class="wallet-section" id="battleResults" style="display: none;">
+                <h3>⚔️ Battle Results</h3>
+                <div id="battleResultContent"></div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Quest Board Page -->
+    <div id="questPage" class="page">
+        <div class="page-header">
+            <div class="page-title">📜 Quest Board</div>
+            <button class="back-btn" onclick="showPage('gamePage')">🗺️ Map</button>
+        </div>
+        <div class="page-content">
+            <div class="wallet-section">
+                <h3>🎯 Available Quests</h3>
+                <div id="questList"></div>
+            </div>
+            
+            <div class="wallet-section">
+                <button class="btn-mobile success" onclick="findNewQuest()">🆕 Find New Quest</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Inventory/Collection Page -->
+    <div id="inventoryPage" class="page">
+        <div class="page-header">
+            <div class="page-title">🎒 My Collection</div>
+            <button class="back-btn" onclick="showPage('gamePage')">🗺️ Map</button>
+        </div>
+        <div class="page-content">
+            <div class="wallet-section">
+                <h3>🐾 My Pets</h3>
+                <div id="petCollection"></div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Map Return Button (for other pages) -->
+    <button class="map-return" id="mapReturn" onclick="showPage('gamePage')" style="display: none;">
+        🗺️
+    </button>
+    
+    <!-- Loading Screen -->
+    <div id="loadingMobile" class="loading-mobile" style="display: none;">
+        <div style="font-size: 24px; margin-bottom: 10px;">⚙️</div>
+        <div>Loading...</div>
+    </div>
+    
+    <!-- Notification -->
+    <div id="notification" class="notification">
+        <div id="notificationContent"></div>
+    </div>
+    
+    <script src="wallet_recovery.js"></script>
+    <script src="enhanced_game_map.js"></script>
+    <script>
+        // Mobile Game State
+        let mobileGameState = {
+            player: { x: 1, y: 1 },
+            pets: [],
+            quests: [],
+            map: [],
+            currentPage: 'gamePage',
+            wallet: null
+        };
+        
+        let walletService = null;
+        let connectedWallet = null;
+        
+        // Initialize the mobile game
+        async function initMobileGame() {
+            try {
+                // Initialize wallet service
+                walletService = new ICPWalletRecovery('local');
+                await walletService.initialize();
+                
+                // Generate map
+                generateMobileMap();
+                
+                // Load existing wallet if available
+                loadExistingWallet();
+                
+                // Generate initial content
+                generateInitialPets();
+                generateInitialQuests();
+                
+                // Update UI
+                updateMobileStatus();
+                
+                console.log('Mobile game initialized successfully');
+            } catch (error) {
+                console.error('Failed to initialize mobile game:', error);
+                showNotification('Failed to initialize game: ' + error.message);
+            }
+        }
+        
+        // Generate mobile-optimized map with interactive buildings
+        function generateMobileMap() {
+            const worldMap = document.getElementById('worldMap');
+            mobileGameState.map = [];
+            
+            // Get enhanced map data
+            const enhancedMap = window.enhancedGameMap.generateEnhancedMap();
+            
+            worldMap.innerHTML = '';
+            
+            enhancedMap.forEach(tileData => {
+                const tile = document.createElement('div');
+                tile.className = `tile ${tileData.subtype}`;
+                tile.textContent = tileData.emoji;
+                
+                // Set tile background based on type
+                if (tileData.type === 'building') {
+                    tile.style.background = `linear-gradient(45deg, ${tileData.color}, ${tileData.color}88)`;
+                    tile.style.border = `2px solid ${tileData.color}`;
+                    tile.style.boxShadow = `0 0 10px ${tileData.color}44`;
+                } else {
+                    tile.style.background = tileData.color;
+                }
+                
+                // Handle tile clicks
+                tile.onclick = () => {
+                    if (tileData.interactive) {
+                        // Player enters building
+                        showNotification(`Entering ${tileData.name}...`);
+                        setTimeout(() => tileData.onClick(), 500);
+                    } else {
+                        // Normal movement
+                        movePlayerMobile(tileData.x, tileData.y);
+                    }
+                };
+                
+                // Add tooltip for buildings
+                if (tileData.type === 'building') {
+                    tile.title = `${tileData.name} - ${tileData.description}`;
+                }
+                
+                worldMap.appendChild(tile);
+                
+                // Store tile data
+                if (!mobileGameState.map[tileData.y]) mobileGameState.map[tileData.y] = [];
+                mobileGameState.map[tileData.y][tileData.x] = tileData;
+            });
+            
+            // Place player
+            movePlayerMobile(1, 1);
+        }
+        
+        // Mobile player movement
+        function movePlayerMobile(x, y) {
+            // Remove existing player
+            const existingPlayer = document.querySelector('.player');
+            if (existingPlayer) existingPlayer.remove();
+            
+            // Update state
+            mobileGameState.player.x = x;
+            mobileGameState.player.y = y;
+            
+            // Place player on map
+            const tiles = document.querySelectorAll('.tile');
+            const tileIndex = y * 12 + x;
+            const targetTile = tiles[tileIndex];
+            
+            if (targetTile) {
+                const player = document.createElement('div');
+                player.className = 'player';
+                player.textContent = '🧑‍🎮';
+                targetTile.appendChild(player);
+            }
+            
+            // Check for encounters
+            checkMobileEncounters(x, y);
+        }
+        
+        // Check for encounters on mobile
+        function checkMobileEncounters(x, y) {
+            const tileData = mobileGameState.map[y] ? mobileGameState.map[y][x] : null;
+            
+            if (!tileData || tileData.type === 'building') return;
+            
+            if (Math.random() < 0.25) {
+                const encounters = tileData.encounters || [];
+                
+                if (encounters.length > 0) {
+                    const encounter = encounters[Math.floor(Math.random() * encounters.length)];
+                    
+                    showNotification(encounter.message);
+                    
+                    // Award rewards
+                    if (encounter.reward) {
+                        if (encounter.reward.icp && mobileGameState.wallet) {
+                            const icpReward = encounter.reward.icp * 100000000; // Convert to e8s
+                            mobileGameState.wallet.icpBalance += icpReward;
+                            updateMobileStatus();
+                            
+                            setTimeout(() => {
+                                showNotification(`💰 Earned ${encounter.reward.icp} ICP!`);
+                            }, 1500);
+                        }
+                        
+                        if (encounter.reward.pet === 'random') {
+                            const newPet = generateRandomPetMobile();
+                            mobileGameState.pets.push(newPet);
+                            updateMobileStatus();
+                            
+                            setTimeout(() => {
+                                showNotification(`🐾 ${newPet.name} joined your team!`);
+                            }, 1500);
+                        }
+                    }
+                }
+            }
+        }
+        
+        // Load existing wallet
+        function loadExistingWallet() {
+            if (!walletService) return;
+            
+            const wallets = walletService.getStoredWallets();
+            if (wallets.length > 0) {
+                const wallet = wallets[0];
+                connectedWallet = wallet.principal;
+                mobileGameState.wallet = {
+                    principal: wallet.principal,
+                    icpBalance: parseInt(wallet.balance) || 0,
+                    felBalance: wallet.felBalance || 1000,
+                    usdValue: 0
+                };
+                
+                // Generate some initial pets for connected wallet
+                for (let i = 0; i < 3; i++) {
+                    mobileGameState.pets.push(generateRandomPetMobile());
+                }
+            }
+        }
+        
+        // Generate random pet for mobile
+        function generateRandomPetMobile() {
+            const classes = ['Warrior', 'Mage', 'Ranger', 'Healer', 'Rogue'];
+            const rarities = ['Common', 'Rare', 'Epic', 'Legendary'];
+            const names = ['Blaze', 'Frost', 'Thunder', 'Shadow', 'Light', 'Storm', 'Crystal', 'Phoenix'];
+            
+            return {
+                id: Date.now() + Math.random(),
+                name: names[Math.floor(Math.random() * names.length)],
+                class: classes[Math.floor(Math.random() * classes.length)],
+                rarity: rarities[Math.floor(Math.random() * rarities.length)],
+                level: Math.floor(Math.random() * 10) + 1,
+                health: Math.floor(Math.random() * 50) + 50,
+                attack: Math.floor(Math.random() * 30) + 20,
+                defense: Math.floor(Math.random() * 25) + 15,
+                speed: Math.floor(Math.random() * 20) + 10,
+                price: {
+                    icp: (Math.random() * 2 + 0.5).toFixed(3),
+                    usd: (Math.random() * 20 + 5).toFixed(2)
+                }
+            };
+        }
+        
+        // Generate initial pets for marketplace
+        function generateInitialPets() {
+            for (let i = 0; i < 6; i++) {
+                // Generate pets for marketplace
+            }
+            renderPetMarketplace();
+        }
+        
+        // Generate initial quests
+        function generateInitialQuests() {
+            const questTypes = [
+                { title: 'Explore the Forest', description: 'Visit 5 forest tiles', reward: 0.1, type: 'exploration' },
+                { title: 'Desert Wanderer', description: 'Survive 3 desert encounters', reward: 0.15, type: 'survival' },
+                { title: 'Pet Trainer', description: 'Level up any pet to level 5', reward: 0.2, type: 'training' },
+                { title: 'Dungeon Crawler', description: 'Clear a dungeon successfully', reward: 0.25, type: 'combat' }
+            ];
+            
+            for (let i = 0; i < 3; i++) {
+                const quest = questTypes[Math.floor(Math.random() * questTypes.length)];
+                mobileGameState.quests.push({
+                    id: Date.now() + Math.random(),
+                    ...quest,
+                    progress: 0,
+                    maxProgress: Math.floor(Math.random() * 10) + 5,
+                    status: 'available'
+                });
+            }
+            renderQuests();
+        }
+        
+        // Navigation functions
+        function showPage(pageId) {
+            // Hide all pages
+            document.querySelectorAll('.page').forEach(page => {
+                page.classList.remove('active');
+            });
+            
+            // Show selected page
+            document.getElementById(pageId).classList.add('active');
+            mobileGameState.currentPage = pageId;
+            
+            // Show/hide map return button
+            const mapReturn = document.getElementById('mapReturn');
+            if (pageId === 'gamePage') {
+                mapReturn.style.display = 'none';
+            } else {
+                mapReturn.style.display = 'block';
+            }
+            
+            // Hide nav menu
+            document.getElementById('navMenu').classList.remove('show');
+            
+            // Update page content
+            updatePageContent(pageId);
+        }
+        
+        function updatePageContent(pageId) {
+            switch (pageId) {
+                case 'walletPage':
+                    updateWalletPage();
+                    break;
+                case 'marketplacePage':
+                    renderPetMarketplace();
+                    break;
+                case 'inventoryPage':
+                    renderPetCollection();
+                    break;
+                case 'questPage':
+                    renderQuests();
+                    break;
+            }
+        }
+        
+        // Update mobile status bar
+        function updateMobileStatus() {
+            if (mobileGameState.wallet) {
+                document.getElementById('mobileIcpBalance').textContent = 
+                    (mobileGameState.wallet.icpBalance / 100000000).toFixed(2);
+                document.getElementById('mobileFelBalance').textContent = mobileGameState.wallet.felBalance;
+            }
+            document.getElementById('mobilePetCount').textContent = mobileGameState.pets.length;
+        }
+        
+        // Update wallet page
+        function updateWalletPage() {
+            if (mobileGameState.wallet) {
+                document.getElementById('walletIcpBalance').textContent = 
+                    (mobileGameState.wallet.icpBalance / 100000000).toFixed(4) + ' ICP';
+                document.getElementById('walletUsdValue').textContent = '$' + 
+                    (mobileGameState.wallet.icpBalance / 100000000 * 10).toFixed(2);
+                document.getElementById('walletFelBalance').textContent = mobileGameState.wallet.felBalance + ' FEL';
+            }
+        }
+        
+        // Render pet marketplace
+        function renderPetMarketplace() {
+            const marketplace = document.getElementById('petMarketplace');
+            if (!marketplace) return;
+            
+            // Generate marketplace pets if empty
+            if (mobileGameState.marketplacePets?.length === 0 || !mobileGameState.marketplacePets) {
+                mobileGameState.marketplacePets = [];
+                for (let i = 0; i < 6; i++) {
+                    mobileGameState.marketplacePets.push(generateRandomPetMobile());
+                }
+            }
+            
+            marketplace.innerHTML = mobileGameState.marketplacePets.map(pet => `
+                <div class="pet-card">
+                    <div class="pet-header">
+                        <div class="pet-name">${pet.name}</div>
+                        <div class="pet-rarity">${pet.rarity}</div>
+                    </div>
+                    <div style="text-align: center; margin: 10px 0;">
+                        ${getPetClassEmoji(pet.class)} ${pet.class} - Level ${pet.level}
+                    </div>
+                    <div class="pet-stats">
+                        <div>❤️ HP: ${pet.health}</div>
+                        <div>⚔️ ATK: ${pet.attack}</div>
+                        <div>🛡️ DEF: ${pet.defense}</div>
+                        <div>💨 SPD: ${pet.speed}</div>
+                    </div>
+                    <div class="pet-price">
+                        ${pet.price.icp} ICP ($${pet.price.usd})
+                    </div>
+                    <button class="btn-mobile success" onclick="buyPetMobile('${pet.id}')">
+                        💰 Buy Pet
+                    </button>
+                </div>
+            `).join('');
+        }
+        
+        // Render pet collection
+        function renderPetCollection() {
+            const collection = document.getElementById('petCollection');
+            if (!collection) return;
+            
+            if (mobileGameState.pets.length === 0) {
+                collection.innerHTML = `
+                    <div style="text-align: center; padding: 40px; color: #ccc;">
+                        <div style="font-size: 48px; margin-bottom: 20px;">🐾</div>
+                        <div>No pets in your collection yet!</div>
+                        <div style="margin-top: 10px;">Visit the marketplace to buy your first pet.</div>
+                    </div>
+                `;
+                return;
+            }
+            
+            collection.innerHTML = mobileGameState.pets.map(pet => `
+                <div class="pet-card" style="border-left-color: ${getRarityColor(pet.rarity)};">
+                    <div class="pet-header">
+                        <div class="pet-name">${pet.name}</div>
+                        <div class="pet-rarity">${pet.rarity}</div>
+                    </div>
+                    <div style="text-align: center; margin: 10px 0;">
+                        ${getPetClassEmoji(pet.class)} ${pet.class} - Level ${pet.level}
+                    </div>
+                    <div class="pet-stats">
+                        <div>❤️ HP: ${pet.health}</div>
+                        <div>⚔️ ATK: ${pet.attack}</div>
+                        <div>🛡️ DEF: ${pet.defense}</div>
+                        <div>💨 SPD: ${pet.speed}</div>
+                    </div>
+                    <button class="btn-mobile" onclick="trainPet('${pet.id}')">
+                        📈 Train Pet
+                    </button>
+                </div>
+            `).join('');
+        }
+        
+        // Render quests
+        function renderQuests() {
+            const questList = document.getElementById('questList');
+            if (!questList) return;
+            
+            questList.innerHTML = mobileGameState.quests.map(quest => `
+                <div class="pet-card" style="border-left-color: ${getQuestStatusColor(quest.status)};">
+                    <div class="pet-header">
+                        <div class="pet-name">${quest.title}</div>
+                        <div class="pet-rarity">${quest.status}</div>
+                    </div>
+                    <div style="color: #ccc; margin: 10px 0;">
+                        ${quest.description}
+                    </div>
+                    <div style="display: flex; justify-content: space-between; margin: 10px 0;">
+                        <div>Progress: ${quest.progress}/${quest.maxProgress}</div>
+                        <div style="color: #3742fa;">💰 ${quest.reward} ICP</div>
+                    </div>
+                    <div style="background: rgba(255,255,255,0.1); height: 4px; border-radius: 2px; margin: 10px 0;">
+                        <div style="background: #00ff88; height: 100%; border-radius: 2px; width: ${(quest.progress/quest.maxProgress)*100}%;"></div>
+                    </div>
+                    ${quest.status === 'completed' ? 
+                        `<button class="btn-mobile success" onclick="claimQuest('${quest.id}')">✅ Claim Reward</button>` :
+                        `<button class="btn-mobile" onclick="startQuest('${quest.id}')">🎯 ${quest.status === 'available' ? 'Start' : 'Continue'}</button>`
+                    }
+                </div>
+            `).join('');
+        }
+        
+        // Helper functions
+        function getPetClassEmoji(className) {
+            const emojis = {
+                Warrior: '⚔️',
+                Mage: '🔮',
+                Ranger: '🏹',
+                Healer: '💚',
+                Rogue: '🗡️'
+            };
+            return emojis[className] || '⭐';
+        }
+        
+        function getRarityColor(rarity) {
+            const colors = {
+                Common: '#999',
+                Rare: '#00ff88',
+                Epic: '#3742fa',
+                Legendary: '#e94560'
+            };
+            return colors[rarity] || '#999';
+        }
+        
+        function getQuestStatusColor(status) {
+            const colors = {
+                available: '#3742fa',
+                active: '#00ff88',
+                completed: '#e94560'
+            };
+            return colors[status] || '#999';
+        }
+        
+        // Mobile-specific functions
+        function showNotification(message, duration = 3000) {
+            const notification = document.getElementById('notification');
+            const content = document.getElementById('notificationContent');
+            
+            content.textContent = message;
+            notification.classList.add('show');
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, duration);
+        }
+        
+        function showLoading(show) {
+            document.getElementById('loadingMobile').style.display = show ? 'block' : 'none';
+        }
+        
+        // Placeholder functions
+        function generateNewPets() {
+            mobileGameState.marketplacePets = [];
+            for (let i = 0; i < 6; i++) {
+                mobileGameState.marketplacePets.push(generateRandomPetMobile());
+            }
+            renderPetMarketplace();
+            showNotification('New pets available in marketplace!');
+        }
+        
+        function buyPetMobile(petId) {
+            if (!mobileGameState.wallet) {
+                showNotification('Please connect your wallet first!');
+                return;
+            }
+            
+            const pet = mobileGameState.marketplacePets.find(p => p.id == petId);
+            if (!pet) return;
+            
+            const cost = parseFloat(pet.price.icp) * 100000000; // Convert to e8s
+            if (mobileGameState.wallet.icpBalance < cost) {
+                showNotification('Insufficient ICP balance!');
+                return;
+            }
+            
+            // Deduct cost and add pet
+            mobileGameState.wallet.icpBalance -= cost;
+            mobileGameState.pets.push(pet);
+            mobileGameState.marketplacePets = mobileGameState.marketplacePets.filter(p => p.id !== petId);
+            
+            updateMobileStatus();
+            renderPetMarketplace();
+            showNotification(`Successfully purchased ${pet.name}!`);
+        }
+        
+        function trainPet(petId) {
+            showNotification('Pet training feature coming soon!');
+        }
+        
+        function searchForBattle() {
+            showNotification('Battle system coming soon!');
+        }
+        
+        function joinTournament() {
+            showNotification('Tournament system coming soon!');
+        }
+        
+        function findNewQuest() {
+            const newQuest = {
+                id: Date.now() + Math.random(),
+                title: 'New Adventure',
+                description: 'Complete various tasks around the world',
+                reward: Math.random() * 0.3 + 0.1,
+                type: 'mixed',
+                progress: 0,
+                maxProgress: Math.floor(Math.random() * 10) + 5,
+                status: 'available'
+            };
+            
+            mobileGameState.quests.push(newQuest);
+            renderQuests();
+            showNotification('New quest discovered!');
+        }
+        
+        function startQuest(questId) {
+            const quest = mobileGameState.quests.find(q => q.id == questId);
+            if (quest && quest.status === 'available') {
+                quest.status = 'active';
+                renderQuests();
+                showNotification(`Started quest: ${quest.title}`);
+            }
+        }
+        
+        function claimQuest(questId) {
+            const quest = mobileGameState.quests.find(q => q.id == questId);
+            if (quest && quest.status === 'completed') {
+                if (mobileGameState.wallet) {
+                    mobileGameState.wallet.icpBalance += quest.reward * 100000000;
+                    mobileGameState.quests = mobileGameState.quests.filter(q => q.id !== questId);
+                    updateMobileStatus();
+                    renderQuests();
+                    showNotification(`Quest completed! Earned ${quest.reward} ICP`);
+                }
+            }
+        }
+        
+        // Wallet management functions (placeholders)
+        function showDepositForm() { showNotification('Deposit feature coming soon!'); }
+        function showWithdrawForm() { showNotification('Withdraw feature coming soon!'); }
+        function refreshWallet() { showNotification('Wallet refreshed!'); updateMobileStatus(); }
+        function showWalletList() { showNotification('Wallet list coming soon!'); }
+        function createNewWallet() { showNotification('New wallet creation coming soon!'); }
+        function importWallet() { showNotification('Wallet import coming soon!'); }
+        function exportCurrentWallet() { showNotification('Wallet export coming soon!'); }
+        
+        // Event listeners
+        document.addEventListener('DOMContentLoaded', initMobileGame);
+        
+        // Navigation toggle
+        document.getElementById('navToggle').addEventListener('click', function() {
+            document.getElementById('navMenu').classList.toggle('show');
+        });
+        
+        // Close nav menu when clicking outside
+        document.addEventListener('click', function(e) {
+            if (!e.target.closest('.mobile-nav')) {
+                document.getElementById('navMenu').classList.remove('show');
+            }
+        });
+        
+        // Keyboard controls for map
+        document.addEventListener('keydown', (e) => {
+            if (mobileGameState.currentPage !== 'gamePage') return;
+            
+            const { x, y } = mobileGameState.player;
+            switch(e.key) {
+                case 'ArrowUp':
+                case 'w':
+                case 'W':
+                    if (y > 0) movePlayerMobile(x, y - 1);
+                    break;
+                case 'ArrowDown':
+                case 's':
+                case 'S':
+                    if (y < 7) movePlayerMobile(x, y + 1);
+                    break;
+                case 'ArrowLeft':
+                case 'a':
+                case 'A':
+                    if (x > 0) movePlayerMobile(x - 1, y);
+                    break;
+                case 'ArrowRight':
+                case 'd':
+                case 'D':
+                    if (x < 11) movePlayerMobile(x + 1, y);
+                    break;
+            }
+        });
+        
+        // Touch handling for mobile
+        let touchStartX = 0;
+        let touchStartY = 0;
+        
+        document.addEventListener('touchstart', function(e) {
+            touchStartX = e.touches[0].clientX;
+            touchStartY = e.touches[0].clientY;
+        }, { passive: true });
+        
+        document.addEventListener('touchend', function(e) {
+            if (mobileGameState.currentPage !== 'gamePage') return;
+            
+            const touchEndX = e.changedTouches[0].clientX;
+            const touchEndY = e.changedTouches[0].clientY;
+            
+            const diffX = touchEndX - touchStartX;
+            const diffY = touchEndY - touchStartY;
+            
+            if (Math.abs(diffX) > Math.abs(diffY) && Math.abs(diffX) > 50) {
+                // Horizontal swipe
+                const { x, y } = mobileGameState.player;
+                if (diffX > 0 && x < 11) {
+                    movePlayerMobile(x + 1, y); // Swipe right
+                } else if (diffX < 0 && x > 0) {
+                    movePlayerMobile(x - 1, y); // Swipe left
+                }
+            } else if (Math.abs(diffY) > 50) {
+                // Vertical swipe
+                const { x, y } = mobileGameState.player;
+                if (diffY > 0 && y < 7) {
+                    movePlayerMobile(x, y + 1); // Swipe down
+                } else if (diffY < 0 && y > 0) {
+                    movePlayerMobile(x, y - 1); // Swipe up
+                }
+            }
+        }, { passive: true });
+    </script>
+</body>
+</html>

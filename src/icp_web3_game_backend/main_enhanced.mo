@@ -3672,6 +3672,647 @@ actor {
         }
     };
     
+    // ====== GANG SYSTEM MANAGEMENT FUNCTIONS ======
+    
+    // Create a new pet gang
+    public func createGang(name: Text, description: Text, petIds: [Nat], formation: GangFormation) : async Result.Result<PetGang, Text> {
+        switch (stashes.get(msg.caller)) {
+            case (?stash) {
+                // Validate gang size (minimum 2, maximum 6 pets)
+                if (petIds.size() < 2) {
+                    return #err("Gang must have at least 2 pets")
+                };
+                if (petIds.size() > 6) {
+                    return #err("Gang cannot have more than 6 pets")
+                };
+                
+                // Verify all pets belong to the caller and are not already in a gang
+                for (petId in petIds.vals()) {
+                    let petFound = Array.find<Pet>(stash.pets, func(p) = p.id == petId);
+                    switch (petFound) {
+                        case (?pet) {
+                            if (pet.owner != msg.caller) {
+                                return #err("Pet " # Nat.toText(petId) # " does not belong to you")
+                            };
+                            
+                            // Check if pet is already in another gang
+                            let existingGang = Array.find<PetGang>(Iter.toArray(gangsMap.vals()), func(gang) {
+                                Array.find<Nat>(gang.members, func(id) = id == petId) != null
+                            });
+                            if (existingGang != null) {
+                                return #err("Pet " # Nat.toText(petId) # " is already in another gang")
+                            };
+                        };
+                        case null {
+                            return #err("Pet " # Nat.toText(petId) # " not found")
+                        };
+                    }
+                };
+                
+                // Calculate total gang power
+                let totalPower = calculateGangPower(petIds, formation, stash.pets);
+                
+                let newGang: PetGang = {
+                    id = nextGangId;
+                    name = name;
+                    description = description;
+                    owner = msg.caller;
+                    members = petIds;
+                    formation = formation;
+                    totalPower = totalPower;
+                    createdAt = Time.now();
+                    lastBattle = 0;
+                    wins = 0;
+                    losses = 0;
+                };
+                
+                gangsMap.put(nextGangId, newGang);
+                nextGangId += 1;
+                
+                #ok(newGang)
+            };
+            case null {
+                #err("Player stash not found. Please sync your game data first.")
+            };
+        }
+    };
+    
+    // Add pets to an existing gang
+    public func addPetsToGang(gangId: Nat, petIds: [Nat]) : async Result.Result<Text, Text> {
+        switch (gangsMap.get(gangId), stashes.get(msg.caller)) {
+            case (?gang, ?stash) {
+                if (gang.owner != msg.caller) {
+                    return #err("You don't own this gang")
+                };
+                
+                // Check gang size limit
+                if (gang.members.size() + petIds.size() > 6) {
+                    return #err("Gang would exceed maximum size of 6 pets")
+                };
+                
+                // Verify pets and check they're not already in gangs
+                for (petId in petIds.vals()) {
+                    let petFound = Array.find<Pet>(stash.pets, func(p) = p.id == petId);
+                    switch (petFound) {
+                        case (?pet) {
+                            if (pet.owner != msg.caller) {
+                                return #err("Pet " # Nat.toText(petId) # " does not belong to you")
+                            };
+                            
+                            // Check if already in this gang
+                            if (Array.find<Nat>(gang.members, func(id) = id == petId) != null) {
+                                return #err("Pet " # Nat.toText(petId) # " is already in this gang")
+                            };
+                            
+                            // Check if in another gang
+                            let existingGang = Array.find<PetGang>(Iter.toArray(gangsMap.vals()), func(g) {
+                                g.id != gangId and Array.find<Nat>(g.members, func(id) = id == petId) != null
+                            });
+                            if (existingGang != null) {
+                                return #err("Pet " # Nat.toText(petId) # " is already in another gang")
+                            };
+                        };
+                        case null {
+                            return #err("Pet " # Nat.toText(petId) # " not found")
+                        };
+                    }
+                };
+                
+                let updatedMembers = Array.append(gang.members, petIds);
+                let newTotalPower = calculateGangPower(updatedMembers, gang.formation, stash.pets);
+                
+                let updatedGang = {
+                    gang with
+                    members = updatedMembers;
+                    totalPower = newTotalPower;
+                };
+                
+                gangsMap.put(gangId, updatedGang);
+                #ok("Pets added to gang successfully")
+            };
+            case (_, _) {
+                #err("Gang not found or player stash not available")
+            };
+        }
+    };
+    
+    // Remove pets from a gang
+    public func removePetsFromGang(gangId: Nat, petIds: [Nat]) : async Result.Result<Text, Text> {
+        switch (gangsMap.get(gangId), stashes.get(msg.caller)) {
+            case (?gang, ?stash) {
+                if (gang.owner != msg.caller) {
+                    return #err("You don't own this gang")
+                };
+                
+                let updatedMembers = Array.filter<Nat>(gang.members, func(id) {
+                    Array.find<Nat>(petIds, func(removeId) = removeId == id) == null
+                });
+                
+                if (updatedMembers.size() < 2) {
+                    return #err("Gang must have at least 2 pets")
+                };
+                
+                let newTotalPower = calculateGangPower(updatedMembers, gang.formation, stash.pets);
+                
+                let updatedGang = {
+                    gang with
+                    members = updatedMembers;
+                    totalPower = newTotalPower;
+                };
+                
+                gangsMap.put(gangId, updatedGang);
+                #ok("Pets removed from gang successfully")
+            };
+            case (_, _) {
+                #err("Gang not found or player stash not available")
+            };
+        }
+    };
+    
+    // Change gang formation
+    public func setGangFormation(gangId: Nat, formation: GangFormation) : async Result.Result<Text, Text> {
+        switch (gangsMap.get(gangId), stashes.get(msg.caller)) {
+            case (?gang, ?stash) {
+                if (gang.owner != msg.caller) {
+                    return #err("You don't own this gang")
+                };
+                
+                let newTotalPower = calculateGangPower(gang.members, formation, stash.pets);
+                
+                let updatedGang = {
+                    gang with
+                    formation = formation;
+                    totalPower = newTotalPower;
+                };
+                
+                gangsMap.put(gangId, updatedGang);
+                #ok("Gang formation updated successfully")
+            };
+            case (_, _) {
+                #err("Gang not found or player stash not available")
+            };
+        }
+    };
+    
+    // Delete a gang
+    public func disbandGang(gangId: Nat) : async Result.Result<Text, Text> {
+        switch (gangsMap.get(gangId)) {
+            case (?gang) {
+                if (gang.owner != msg.caller) {
+                    return #err("You don't own this gang")
+                };
+                
+                gangsMap.delete(gangId);
+                #ok("Gang disbanded successfully")
+            };
+            case null {
+                #err("Gang not found")
+            };
+        }
+    };
+    
+    // ====== GANG BATTLE SYSTEM ======
+    
+    // Challenge another gang to battle
+    public func challengeGang(challengerGangId: Nat, opponentGangId: Nat) : async Result.Result<GangBattle, Text> {
+        switch (gangsMap.get(challengerGangId), gangsMap.get(opponentGangId), stashes.get(msg.caller)) {
+            case (?challengerGang, ?opponentGang, ?challengerStash) {
+                if (challengerGang.owner != msg.caller) {
+                    return #err("You don't own the challenger gang")
+                };
+                
+                if (challengerGang.id == opponentGang.id) {
+                    return #err("Cannot challenge your own gang")
+                };
+                
+                // Check if either gang is already in a battle
+                let existingBattle = Array.find<GangBattle>(Iter.toArray(gangBattlesMap.vals()), func(battle) {
+                    (battle.challengerGangId == challengerGangId or battle.opponentGangId == challengerGangId or
+                     battle.challengerGangId == opponentGangId or battle.opponentGangId == opponentGangId) and
+                    battle.status != #Completed and battle.status != #Cancelled
+                });
+                
+                if (existingBattle != null) {
+                    return #err("One of the gangs is already in an active battle")
+                };
+                
+                let newBattle: GangBattle = {
+                    id = nextGangBattleId;
+                    challenger = msg.caller;
+                    opponent = opponentGang.owner;
+                    challengerGangId = challengerGangId;
+                    opponentGangId = opponentGangId;
+                    battleRounds = [];
+                    status = #WaitingForOpponent;
+                    winner = null;
+                    createdAt = Time.now();
+                    completedAt = null;
+                };
+                
+                gangBattlesMap.put(nextGangBattleId, newBattle);
+                nextGangBattleId += 1;
+                
+                #ok(newBattle)
+            };
+            case (_, _, _) {
+                #err("Gang not found or player stash not available")
+            };
+        }
+    };
+    
+    // Accept a gang battle challenge
+    public func acceptGangChallenge(battleId: Nat) : async Result.Result<GangBattleResult, Text> {
+        switch (gangBattlesMap.get(battleId), stashes.get(msg.caller)) {
+            case (?battle, ?opponentStash) {
+                if (battle.opponent != msg.caller) {
+                    return #err("You are not the target of this challenge")
+                };
+                
+                if (battle.status != #WaitingForOpponent) {
+                    return #err("Battle is not waiting for opponent acceptance")
+                };
+                
+                // Execute the gang battle
+                switch (gangsMap.get(battle.challengerGangId), gangsMap.get(battle.opponentGangId), stashes.get(battle.challenger)) {
+                    case (?challengerGang, ?opponentGang, ?challengerStash) {
+                        let battleResult = executeGangBattle(challengerGang, opponentGang, challengerStash.pets, opponentStash.pets);
+                        
+                        let updatedBattle = {
+                            battle with
+                            status = #Completed;
+                            winner = ?battleResult.winner;
+                            completedAt = ?Time.now();
+                            battleRounds = battleResult.battleRounds;
+                        };
+                        
+                        gangBattlesMap.put(battleId, updatedBattle);
+                        
+                        // Update gang win/loss records
+                        updateGangStats(battle.challengerGangId, battle.opponentGangId, battleResult.winner);
+                        
+                        // Distribute rewards
+                        distributeGangBattleRewards(battleResult);
+                        
+                        let finalResult: GangBattleResult = {
+                            winner = battleResult.winner;
+                            totalRounds = battleResult.battleRounds.size();
+                            challengerWins = battleResult.challengerWins;
+                            opponentWins = battleResult.opponentWins;
+                            experienceGained = battleResult.experienceGained;
+                            mysteryBoxesWon = battleResult.mysteryBoxesWon;
+                            felReward = battleResult.felReward;
+                        };
+                        
+                        #ok(finalResult)
+                    };
+                    case (_, _, _) {
+                        #err("Could not retrieve gang data for battle execution")
+                    };
+                }
+            };
+            case (_, _) {
+                #err("Battle not found or player stash not available")
+            };
+        }
+    };
+    
+    // Decline a gang battle challenge
+    public func declineGangChallenge(battleId: Nat) : async Result.Result<Text, Text> {
+        switch (gangBattlesMap.get(battleId)) {
+            case (?battle) {
+                if (battle.opponent != msg.caller) {
+                    return #err("You are not the target of this challenge")
+                };
+                
+                if (battle.status != #WaitingForOpponent) {
+                    return #err("Battle is not waiting for opponent acceptance")
+                };
+                
+                let updatedBattle = {
+                    battle with
+                    status = #Cancelled;
+                    completedAt = ?Time.now();
+                };
+                
+                gangBattlesMap.put(battleId, updatedBattle);
+                #ok("Gang battle challenge declined")
+            };
+            case null {
+                #err("Battle not found")
+            };
+        }
+    };
+    
+    // ====== GANG UTILITY FUNCTIONS ======
+    
+    // Calculate total gang power with formation bonuses
+    private func calculateGangPower(petIds: [Nat], formation: GangFormation, pets: [Pet]) : Nat {
+        var totalPower: Nat = 0;
+        
+        for (petId in petIds.vals()) {
+            switch (Array.find<Pet>(pets, func(p) = p.id == petId)) {
+                case (?pet) {
+                    let basePower = pet.attack + pet.defense + pet.maxHealth;
+                    let bonusPower = switch (formation) {
+                        case (#Offensive) { (basePower * 110) / 100 }; // +10% attack focus
+                        case (#Defensive) { (basePower * 110) / 100 }; // +10% defense focus  
+                        case (#Balanced) { (basePower * 105) / 100 };  // +5% all stats
+                        case (#Swift) { (basePower * 115) / 100 };     // +15% energy bonus
+                    };
+                    totalPower += bonusPower;
+                };
+                case null {}; // Pet not found, skip
+            }
+        };
+        
+        totalPower
+    };
+    
+    // Execute gang battle logic
+    private func executeGangBattle(challengerGang: PetGang, opponentGang: PetGang, challengerPets: [Pet], opponentPets: [Pet]) : {
+        battleRounds: [GangBattleRound];
+        winner: Principal;
+        challengerWins: Nat;
+        opponentWins: Nat;
+        experienceGained: [(Nat, Nat)];
+        mysteryBoxesWon: [MysteryBoxTier];
+        felReward: Nat;
+    } {
+        var rounds: [GangBattleRound] = [];
+        var challengerWins: Nat = 0;
+        var opponentWins: Nat = 0;
+        var roundNumber: Nat = 1;
+        
+        let maxRounds = Nat.min(challengerGang.members.size(), opponentGang.members.size());
+        
+        // Fight each pet pair
+        label battleLoop for (i in Iter.range(0, maxRounds - 1)) {
+            if (i >= challengerGang.members.size() or i >= opponentGang.members.size()) {
+                break battleLoop
+            };
+            
+            let challengerPetId = challengerGang.members[i];
+            let opponentPetId = opponentGang.members[i];
+            
+            switch (Array.find<Pet>(challengerPets, func(p) = p.id == challengerPetId), 
+                    Array.find<Pet>(opponentPets, func(p) = p.id == opponentPetId)) {
+                case (?challengerPet, ?opponentPet) {
+                    let roundResult = executeGangRound(challengerPet, opponentPet, challengerGang.formation, opponentGang.formation, roundNumber);
+                    rounds := Array.append(rounds, [roundResult]);
+                    
+                    switch (roundResult.winner) {
+                        case (?winnerId) {
+                            if (winnerId == challengerPetId) {
+                                challengerWins += 1;
+                            } else {
+                                opponentWins += 1;
+                            }
+                        };
+                        case null {}; // Draw
+                    };
+                    
+                    roundNumber += 1;
+                };
+                case (_, _) {}; // Pet not found, skip round
+            }
+        };
+        
+        // Determine overall winner
+        let winner = if (challengerWins > opponentWins) {
+            challengerGang.owner
+        } else if (opponentWins > challengerWins) {
+            opponentGang.owner  
+        } else {
+            // Tie - winner determined by total gang power
+            if (challengerGang.totalPower > opponentGang.totalPower) {
+                challengerGang.owner
+            } else {
+                opponentGang.owner
+            }
+        };
+        
+        // Generate rewards
+        let experienceGained = generateGangBattleExperience(challengerGang.members, opponentGang.members, winner == challengerGang.owner);
+        let mysteryBoxesWon = generateGangBattleMysteryBoxes(rounds.size());
+        let felReward = calculateGangBattleFELReward(challengerGang.totalPower, opponentGang.totalPower);
+        
+        {
+            battleRounds = rounds;
+            winner = winner;
+            challengerWins = challengerWins;
+            opponentWins = opponentWins;
+            experienceGained = experienceGained;
+            mysteryBoxesWon = mysteryBoxesWon;
+            felReward = felReward;
+        }
+    };
+    
+    // Execute individual pet battle round with formation bonuses
+    private func executeGangRound(challengerPet: Pet, opponentPet: Pet, challengerFormation: GangFormation, opponentFormation: GangFormation, roundNumber: Nat) : GangBattleRound {
+        // Apply formation bonuses
+        let challengerStats = applyFormationBonus(challengerPet, challengerFormation);
+        let opponentStats = applyFormationBonus(opponentPet, opponentFormation);
+        
+        // Simple battle calculation
+        let challengerDamage = Int.max(0, challengerStats.attack - opponentStats.defense);
+        let opponentDamage = Int.max(0, opponentStats.attack - challengerStats.defense);
+        
+        let challengerEffectiveHealth = challengerStats.health;
+        let opponentEffectiveHealth = opponentStats.health;
+        
+        // Determine winner based on damage and health
+        let winner = if (challengerDamage <= 0 and opponentDamage <= 0) {
+            null // Draw
+        } else if (challengerDamage > opponentDamage) {
+            ?challengerPet.id
+        } else if (opponentDamage > challengerDamage) {
+            ?opponentPet.id
+        } else {
+            // Equal damage - higher health wins
+            if (challengerEffectiveHealth > opponentEffectiveHealth) {
+                ?challengerPet.id
+            } else {
+                ?opponentPet.id
+            }
+        };
+        
+        let description = "Round " # Nat.toText(roundNumber) # ": " # challengerPet.name # " vs " # opponentPet.name # 
+                         " - Challenger dealt " # Int.toText(challengerDamage) # " damage, Opponent dealt " # Int.toText(opponentDamage) # " damage";
+        
+        {
+            roundNumber = roundNumber;
+            challengerPetId = challengerPet.id;
+            opponentPetId = opponentPet.id;
+            challengerMove = #Attack; // Simplified for now
+            opponentMove = #Attack;
+            challengerDamage = challengerDamage;
+            opponentDamage = opponentDamage;
+            winner = winner;
+            description = description;
+        }
+    };
+    
+    // Apply formation bonuses to pet stats
+    private func applyFormationBonus(pet: Pet, formation: GangFormation) : {attack: Int; defense: Int; health: Int} {
+        let baseAttack = Int.fromNat(pet.attack);
+        let baseDefense = Int.fromNat(pet.defense);
+        let baseHealth = Int.fromNat(pet.maxHealth);
+        
+        switch (formation) {
+            case (#Offensive) {
+                {
+                    attack = (baseAttack * 110) / 100; // +10% attack
+                    defense = baseDefense;
+                    health = baseHealth;
+                }
+            };
+            case (#Defensive) {
+                {
+                    attack = baseAttack;
+                    defense = (baseDefense * 110) / 100; // +10% defense
+                    health = baseHealth;
+                }
+            };
+            case (#Balanced) {
+                {
+                    attack = (baseAttack * 105) / 100; // +5% attack
+                    defense = (baseDefense * 105) / 100; // +5% defense  
+                    health = (baseHealth * 105) / 100; // +5% health
+                }
+            };
+            case (#Swift) {
+                {
+                    attack = (baseAttack * 108) / 100; // +8% attack for speed
+                    defense = baseDefense;
+                    health = baseHealth;
+                }
+            };
+        }
+    };
+    
+    // Update gang statistics after battle
+    private func updateGangStats(challengerGangId: Nat, opponentGangId: Nat, winner: Principal) {
+        switch (gangsMap.get(challengerGangId), gangsMap.get(opponentGangId)) {
+            case (?challengerGang, ?opponentGang) {
+                if (winner == challengerGang.owner) {
+                    // Challenger won
+                    let updatedChallenger = {
+                        challengerGang with
+                        wins = challengerGang.wins + 1;
+                        lastBattle = Time.now();
+                    };
+                    let updatedOpponent = {
+                        opponentGang with
+                        losses = opponentGang.losses + 1;
+                        lastBattle = Time.now();
+                    };
+                    gangsMap.put(challengerGangId, updatedChallenger);
+                    gangsMap.put(opponentGangId, updatedOpponent);
+                } else {
+                    // Opponent won
+                    let updatedChallenger = {
+                        challengerGang with
+                        losses = challengerGang.losses + 1;
+                        lastBattle = Time.now();
+                    };
+                    let updatedOpponent = {
+                        opponentGang with
+                        wins = opponentGang.wins + 1;
+                        lastBattle = Time.now();
+                    };
+                    gangsMap.put(challengerGangId, updatedChallenger);
+                    gangsMap.put(opponentGangId, updatedOpponent);
+                }
+            };
+            case (_, _) {}; // Gangs not found
+        }
+    };
+    
+    // Generate experience rewards for gang battle participants
+    private func generateGangBattleExperience(challengerPets: [Nat], opponentPets: [Nat], challengerWon: Bool) : [(Nat, Nat)] {
+        var rewards: [(Nat, Nat)] = [];
+        
+        // Winner gets more experience
+        let winnerBonus: Nat = if (challengerWon) 50 else 25;
+        let loserBonus: Nat = if (challengerWon) 25 else 50;
+        
+        // Challenger pets
+        for (petId in challengerPets.vals()) {
+            let xpGain = if (challengerWon) winnerBonus else loserBonus;
+            rewards := Array.append(rewards, [(petId, xpGain)]);
+        };
+        
+        // Opponent pets
+        for (petId in opponentPets.vals()) {
+            let xpGain = if (challengerWon) loserBonus else winnerBonus;
+            rewards := Array.append(rewards, [(petId, xpGain)]);
+        };
+        
+        rewards
+    };
+    
+    // Generate mystery box rewards based on battle performance
+    private func generateGangBattleMysteryBoxes(roundsPlayed: Nat) : [MysteryBoxTier] {
+        var boxes: [MysteryBoxTier] = [];
+        let seed = Int.abs(Time.now());
+        
+        // Base reward - always get at least one common box
+        boxes := Array.append(boxes, [#Common]);
+        
+        // Bonus boxes based on rounds played
+        if (roundsPlayed >= 3) {
+            if ((seed % 100) < 30) { // 30% chance
+                boxes := Array.append(boxes, [#Rare]);
+            }
+        };
+        
+        if (roundsPlayed >= 5) {
+            if ((seed % 100) < 10) { // 10% chance
+                boxes := Array.append(boxes, [#Legendary]);
+            }
+        };
+        
+        if (roundsPlayed == 6) { // Perfect gang size battle
+            if ((seed % 1000) < 5) { // 0.5% chance
+                boxes := Array.append(boxes, [#Unique]);
+            }
+        };
+        
+        boxes
+    };
+    
+    // Calculate FEL reward based on gang powers
+    private func calculateGangBattleFELReward(challengerPower: Nat, opponentPower: Nat) : Nat {
+        let averagePower = (challengerPower + opponentPower) / 2;
+        let baseFEL = 100; // Base FEL reward
+        let powerBonus = averagePower / 50; // Additional FEL based on power
+        
+        baseFEL + powerBonus
+    };
+    
+    // Distribute gang battle rewards to winners
+    private func distributeGangBattleRewards(battleResult: {
+        winner: Principal;
+        experienceGained: [(Nat, Nat)];
+        mysteryBoxesWon: [MysteryBoxTier];
+        felReward: Nat;
+    }) {
+        // Update winner's stash with FEL reward
+        switch (stashes.get(battleResult.winner)) {
+            case (?stash) {
+                let updatedStash = {
+                    stash with
+                    felBalance = stash.felBalance + battleResult.felReward;
+                };
+                stashes.put(battleResult.winner, updatedStash);
+            };
+            case null {};
+        };
+        
+        // TODO: Apply experience gains to pets
+        // TODO: Award mystery boxes to winner
+    };
+    
     // Gang System Query Functions
     public query func getMyGangs() : async [PetGang] {
         let allGangs = Iter.toArray(gangsMap.entries());

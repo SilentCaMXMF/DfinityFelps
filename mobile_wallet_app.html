@@ -1,0 +1,1906 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#1a1a2e">
+    <title>DfinyFelps Wallet - Gang System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            color: white;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 400px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        h1 {
+            color: #e94560;
+            font-size: 24px;
+            margin-bottom: 5px;
+            text-shadow: 0 0 20px rgba(233, 69, 96, 0.5);
+        }
+        
+        .wallet-status {
+            background: rgba(233, 69, 96, 0.1);
+            border: 1px solid #e94560;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .wallet-connected {
+            background: rgba(0, 255, 136, 0.1);
+            border-color: #00ff88;
+            color: #00ff88;
+        }
+        
+        .wallet-balance {
+            background: rgba(22, 33, 62, 0.8);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .balance-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 10px 0;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .balance-item:last-child {
+            border-bottom: none;
+        }
+        
+        .balance-label {
+            font-weight: 600;
+            color: #ccc;
+        }
+        
+        .balance-amount {
+            font-weight: bold;
+            color: #00ff88;
+        }
+        
+        .section {
+            background: rgba(22, 33, 62, 0.8);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .section h2 {
+            color: #0f4c75;
+            margin-bottom: 15px;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .btn {
+            width: 100%;
+            padding: 15px;
+            margin: 8px 0;
+            font-size: 16px;
+            font-weight: 600;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(45deg, #16213e, #0f4c75);
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        .btn:hover, .btn:active {
+            background: linear-gradient(45deg, #0f4c75, #e94560);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(233, 69, 96, 0.3);
+        }
+        
+        .btn.primary {
+            background: linear-gradient(45deg, #e94560, #ff6b7a);
+        }
+        
+        .btn.success {
+            background: linear-gradient(45deg, #00ff88, #00cc6a);
+        }
+        
+        .btn.warning {
+            background: linear-gradient(45deg, #ffb142, #ff8c42);
+        }
+        
+        .result {
+            background: rgba(15, 52, 96, 0.9);
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 10px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            max-height: 300px;
+            overflow-y: auto;
+            border-left: 4px solid #00ff88;
+            display: none;
+        }
+        
+        .transaction-list {
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        
+        .transaction-item {
+            background: rgba(15, 52, 96, 0.3);
+            padding: 10px;
+            margin: 8px 0;
+            border-radius: 8px;
+            border-left: 3px solid;
+        }
+        
+        .transaction-item.deposit { border-color: #00ff88; }
+        .transaction-item.withdrawal { border-color: #ff4757; }
+        .transaction-item.purchase { border-color: #ffa502; }
+        .transaction-item.reward { border-color: #3742fa; }
+        
+        .transaction-amount {
+            font-weight: bold;
+            font-size: 16px;
+        }
+        
+        .transaction-desc {
+            font-size: 12px;
+            color: #ccc;
+            margin-top: 5px;
+        }
+        
+        .input-group {
+            margin: 10px 0;
+        }
+        
+        .input-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #ccc;
+            font-weight: 600;
+        }
+        
+        .input-group input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            background: rgba(0, 0, 0, 0.3);
+            color: white;
+            font-size: 16px;
+        }
+        
+        .input-group input:focus {
+            outline: none;
+            border-color: #e94560;
+            box-shadow: 0 0 10px rgba(233, 69, 96, 0.3);
+        }
+        
+        .game-prices {
+            background: rgba(15, 52, 96, 0.3);
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+        }
+        
+        .price-item {
+            display: flex;
+            justify-content: space-between;
+            margin: 8px 0;
+            font-size: 14px;
+        }
+        
+        .price-label {
+            color: #ccc;
+        }
+        
+        .price-amount {
+            color: #00ff88;
+            font-weight: bold;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            color: #00ff88;
+            margin: 10px 0;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin: 15px 0;
+        }
+        
+        .stat-card {
+            background: rgba(15, 52, 96, 0.5);
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .stat-number {
+            font-size: 18px;
+            font-weight: bold;
+            color: #00ff88;
+        }
+        
+        .stat-label {
+            font-size: 12px;
+            color: #ccc;
+            margin-top: 5px;
+        }
+        
+        .connection-status {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #ff4757;
+        }
+        
+        .connection-status.connected {
+            background: #00ff88;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .spin {
+            animation: spin 1s linear infinite;
+        }
+        
+        .wallet-management {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 10px;
+            padding: 15px;
+        }
+        
+        .wallet-item-manager {
+            background: rgba(15, 52, 96, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            padding: 15px;
+            margin: 10px 0;
+            position: relative;
+        }
+        
+        .wallet-item-manager.default {
+            border-color: #00ff88;
+            background: rgba(0, 255, 136, 0.1);
+        }
+        
+        .wallet-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .wallet-name {
+            color: #00ff88;
+            font-weight: bold;
+            font-size: 16px;
+        }
+        
+        .wallet-name.default::after {
+            content: " (Default)";
+            color: #ffa502;
+            font-size: 12px;
+        }
+        
+        .wallet-actions {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+        
+        .wallet-actions .btn {
+            padding: 6px 12px;
+            font-size: 12px;
+            margin: 2px;
+        }
+        
+        .wallet-details {
+            font-size: 12px;
+            color: #ccc;
+            margin: 5px 0;
+        }
+        
+        .wallet-balance {
+            display: flex;
+            justify-content: space-between;
+            margin: 8px 0;
+            font-size: 14px;
+        }
+        
+        .wallet-balance .icp-balance {
+            color: #3742fa;
+        }
+        
+        .wallet-balance .fel-balance {
+            color: #ffa502;
+        }
+    </style>
+</head>
+<body>
+    <div class="connection-status" id="connectionStatus"></div>
+    
+    <div class="container">
+        <div class="header">
+            <h1>💰 DfinyFelps Wallet</h1>
+            <p>Integrated ICP Wallet System</p>
+        </div>
+        
+        <div class="wallet-status" id="walletStatus">
+            <strong>🔐 Wallet Not Connected</strong>
+            <p>Create a new wallet or recover from mnemonic phrase</p>
+        </div>
+        
+        <div class="section" id="walletActions" style="display: block;">
+            <h2>💼 Wallet Management</h2>
+            <button class="btn primary" onclick="createNewWallet()">
+                ✨ Create New Wallet
+            </button>
+            <button class="btn" onclick="showRecoveryForm()">
+                🔄 Recover From Mnemonic
+            </button>
+            <button class="btn" onclick="showImportForm()" style="display: none;">
+                📥 Import Wallet
+            </button>
+            
+            <!-- Recovery Form -->
+            <div id="recoveryForm" style="display: none; margin-top: 20px;">
+                <h3>🔑 Recover Wallet</h3>
+                <div class="input-group">
+                    <label>Enter your 12-word recovery phrase:</label>
+                    <textarea id="mnemonicInput" rows="3" placeholder="Enter your 12-word mnemonic phrase separated by spaces" style="width: 100%; padding: 12px; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 8px; background: rgba(0, 0, 0, 0.3); color: white; font-size: 14px; resize: vertical;"></textarea>
+                    <small style="color: #ccc; margin-top: 5px; display: block;">Example: abandon ability able about above absent absorb abstract absurd abuse access accident</small>
+                </div>
+                <div class="input-group">
+                    <label>Account Index (optional):</label>
+                    <input type="number" id="accountIndexInput" min="0" max="100" value="0" placeholder="0">
+                    <small style="color: #ccc; margin-top: 5px; display: block;">Use different indices to generate multiple wallets from the same mnemonic</small>
+                </div>
+                <button class="btn success" onclick="recoverWallet()">
+                    🔄 Recover Wallet
+                </button>
+                <button class="btn" onclick="hideRecoveryForm()">
+                    Cancel
+                </button>
+            </div>
+            
+            <!-- New Wallet Display -->
+            <div id="newWalletDisplay" style="display: none; margin-top: 20px;">
+                <div style="background: rgba(233, 69, 96, 0.1); padding: 15px; border-radius: 10px; border: 1px solid #e94560;">
+                    <h3 style="color: #e94560; margin-bottom: 10px;">⚠️ IMPORTANT - Save Your Recovery Phrase!</h3>
+                    <div style="background: rgba(0, 0, 0, 0.3); padding: 15px; border-radius: 8px; margin: 10px 0;">
+                        <strong>Your 12-word recovery phrase:</strong>
+                        <div id="displayMnemonic" style="font-family: monospace; color: #00ff88; font-weight: bold; margin: 10px 0; word-break: break-all; font-size: 16px;"></div>
+                    </div>
+                    <div style="color: #ff6b7a; font-size: 14px; margin: 10px 0;">
+                        ⚠️ Write this down and store it safely! This is the ONLY way to recover your wallet.
+                    </div>
+                    <button class="btn" onclick="copyMnemonic()">
+                        📋 Copy Recovery Phrase
+                    </button>
+                    <button class="btn success" onclick="confirmMnemonicSaved()">
+                        ✅ I've Saved It Safely
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- ICP Price Display -->
+        <div class="section" id="priceDisplay" style="display: none;">
+            <div style="background: rgba(15, 52, 96, 0.3); padding: 15px; border-radius: 8px; text-align: center;">
+                <h3 style="color: #3742fa; margin-bottom: 10px;">💰 ICP Price</h3>
+                <div style="font-size: 24px; font-weight: bold; color: #00ff88; margin: 5px 0;" id="currentICPPrice">
+                    $---.--
+                </div>
+                <div style="font-size: 12px; color: #ccc;" id="priceSource">
+                    Loading...
+                </div>
+                <div style="font-size: 11px; color: #999; margin-top: 5px;" id="priceTimestamp">
+                    Last updated: --
+                </div>
+                <button class="btn" onclick="refreshPrice()" style="margin-top: 10px; padding: 8px 16px;">
+                    🔄 Refresh Price
+                </button>
+            </div>
+        </div>
+        
+        <div class="wallet-balance" id="walletBalance" style="display: none;">
+            <h2>💳 My Wallet</h2>
+            <div class="balance-item">
+                <span class="balance-label">ICP Balance</span>
+                <span class="balance-amount" id="icpBalance">0.00 ICP</span>
+            </div>
+            <div class="balance-item">
+                <span class="balance-label">USD Value</span>
+                <span class="balance-amount" id="usdValue" style="color: #3742fa;">$0.00</span>
+            </div>
+            <div class="balance-item">
+                <span class="balance-label">FEL Tokens</span>
+                <span class="balance-amount" id="felBalance">0 FEL</span>
+            </div>
+            <div class="balance-item">
+                <span class="balance-label">Total Spent</span>
+                <span class="balance-amount" id="totalSpent">0.00 ICP</span>
+            </div>
+            <div class="balance-item">
+                <span class="balance-label">Total Earned</span>
+                <span class="balance-amount" id="totalEarned">0.00 ICP</span>
+            </div>
+            <div class="balance-item">
+                <span class="balance-label">Transactions</span>
+                <span class="balance-amount" id="transactionCount">0</span>
+            </div>
+        </div>
+        
+        <div class="section">
+            <h2>🏦 Wallet Actions</h2>
+            <button class="btn success" onclick="connectWallet()">
+                🔗 Connect Wallet
+            </button>
+            <button class="btn" onclick="refreshWallet()" id="refreshBtn" style="display: none;">
+                🔄 Refresh Balance
+            </button>
+            <button class="btn warning" onclick="showDepositForm()">
+                📥 Deposit ICP
+            </button>
+            <button class="btn warning" onclick="showWithdrawForm()">
+                📤 Withdraw ICP
+            </button>
+            
+            <div id="depositForm" style="display: none; margin-top: 15px;">
+                <div class="input-group">
+                    <label>Deposit Amount (ICP)</label>
+                    <input type="number" id="depositAmount" step="0.1" min="0.1" placeholder="1.0">
+                </div>
+                <button class="btn success" onclick="depositICP()">Confirm Deposit</button>
+                <button class="btn" onclick="hideDepositForm()">Cancel</button>
+            </div>
+            
+            <div id="withdrawForm" style="display: none; margin-top: 15px;">
+                <div class="input-group">
+                    <label>Withdraw Amount (ICP)</label>
+                    <input type="number" id="withdrawAmount" step="0.1" min="0.1" placeholder="1.0">
+                </div>
+                <button class="btn warning" onclick="withdrawICP()">Confirm Withdraw</button>
+                <button class="btn" onclick="hideWithdrawForm()">Cancel</button>
+            </div>
+        </div>
+        
+        <div class="section">
+            <h2>🎮 Game Actions</h2>
+            <div class="game-prices">
+                <div class="price-item">
+                    <span class="price-label">🐾 Create Pet</span>
+                    <span class="price-amount">0.1 ICP</span>
+                </div>
+                <div class="price-item">
+                    <span class="price-label">⚔️ Create Gang</span>
+                    <span class="price-amount">0.5 ICP</span>
+                </div>
+                <div class="price-item">
+                    <span class="price-label">⚔️ Battle Entry</span>
+                    <span class="price-amount">0.25 ICP</span>
+                </div>
+                <div class="price-item">
+                    <span class="price-label">🏆 Battle Reward</span>
+                    <span class="price-amount">0.5 ICP + FEL</span>
+                </div>
+            </div>
+            
+            <button class="btn" onclick="createRandomPet()">
+                🐾 Create Random Pet (0.1 ICP)
+            </button>
+            <button class="btn" onclick="createRandomGang()">
+                ⚔️ Create Gang (0.5 ICP)
+            </button>
+            <button class="btn" onclick="startGangBattle()">
+                ⚔️ Gang Battle (0.25 ICP)
+            </button>
+        </div>
+        
+        <div class="section">
+            <h2>📊 Game Statistics</h2>
+            <button class="btn" onclick="getGameStats()">
+                📈 Load Stats
+            </button>
+            <div class="stats-grid" id="gameStats">
+                <div class="stat-card">
+                    <div class="stat-number" id="totalWallets">--</div>
+                    <div class="stat-label">Total Wallets</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="totalICPInGame">--</div>
+                    <div class="stat-label">Total ICP</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="totalGangs">--</div>
+                    <div class="stat-label">Gangs</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="gameTreasury">--</div>
+                    <div class="stat-label">Treasury</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="section">
+            <h2>💼 Wallet Manager</h2>
+            <button class="btn" onclick="showWalletManager()">
+                ⚙️ Manage My Wallets
+            </button>
+            
+            <!-- Wallet Management Interface -->
+            <div id="walletManager" style="display: none; margin-top: 20px;">
+                <div class="wallet-management">
+                    <h3>📋 Your Wallets</h3>
+                    <div id="walletManagerList"></div>
+                    
+                    <div style="margin: 15px 0; text-align: center;">
+                        <button class="btn primary" onclick="addNewWallet()">
+                            ➕ Add New Wallet
+                        </button>
+                        <button class="btn" onclick="importWalletForm()">
+                            📥 Import Wallet
+                        </button>
+                        <button class="btn" onclick="hideWalletManager()">
+                            ❌ Close
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Import Wallet Form -->
+            <div id="importWalletForm" style="display: none; margin-top: 20px;">
+                <div style="background: rgba(15, 52, 96, 0.5); padding: 15px; border-radius: 8px;">
+                    <h3>📥 Import Wallet</h3>
+                    <div class="input-group">
+                        <label>12-Word Recovery Phrase:</label>
+                        <textarea id="importMnemonic" rows="3" placeholder="Enter your recovery phrase"></textarea>
+                    </div>
+                    <div class="input-group">
+                        <label>Wallet Name:</label>
+                        <input type="text" id="importWalletName" placeholder="My Wallet" maxlength="30">
+                    </div>
+                    <button class="btn success" onclick="importWalletFromForm()">
+                        📥 Import
+                    </button>
+                    <button class="btn" onclick="hideImportForm()">
+                        Cancel
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="section">
+            <h2>📜 My Transactions</h2>
+            <button class="btn" onclick="loadTransactions()">
+                📋 Load Transactions
+            </button>
+            <div class="transaction-list" id="transactionList"></div>
+        </div>
+        
+        <div class="loading" id="loading">
+            <div class="spin" style="font-size: 24px; margin-bottom: 10px;">⚙️</div>
+            <div>Processing...</div>
+        </div>
+        
+        <div id="result" class="result"></div>
+    </div>
+
+    <script src="wallet_recovery.js"></script>
+    <script>
+        // Configuration
+        const CANISTER_ID = 'uxrrr-q7777-77774-qaaaq-cai';
+        const DFX_URL = 'http://192.168.1.75:4943';
+        
+        let connectedWallet = null;
+        let walletData = null;
+        let walletService = null;
+        
+        // Initialize wallet service
+        document.addEventListener('DOMContentLoaded', async function() {
+            walletService = new ICPWalletRecovery('local');
+            await walletService.initialize(); // Initialize price tracking
+            loadExistingWallets();
+            updatePriceDisplay();
+        });
+        
+        // Utility functions
+        function showLoading(show) {
+            const loading = document.getElementById('loading');
+            if (loading) {
+                loading.style.display = show ? 'block' : 'none';
+            }
+        }
+        
+        function showResult(data) {
+            const result = document.getElementById('result');
+            result.style.display = 'block';
+            
+            // Format the data nicely instead of showing raw JSON
+            if (data.action) {
+                result.innerHTML = formatActionResult(data);
+            } else {
+                result.innerHTML = '<pre>' + JSON.stringify(data, null, 2) + '</pre>';
+            }
+            
+            result.scrollIntoView({ behavior: 'smooth' });
+        }
+        
+        function formatActionResult(data) {
+            let html = `<div style="background: rgba(0, 255, 136, 0.1); padding: 15px; border-radius: 8px; margin: 10px 0;">`;
+            
+            // Action header
+            html += `<div style="color: #00ff88; font-weight: bold; font-size: 16px; margin-bottom: 10px;">`;
+            html += `🎯 ${data.action.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())}`;
+            html += `</div>`;
+            
+            // Status
+            if (data.status) {
+                const statusColor = data.status === 'success' ? '#00ff88' : 
+                                  data.status === 'victory' ? '#3742fa' :
+                                  data.status === 'defeat' ? '#ff4757' : '#ffa502';
+                html += `<div style="color: ${statusColor}; font-weight: bold; margin: 5px 0;">`;
+                html += `Status: ${data.status.toUpperCase()}</div>`;
+            }
+            
+            // Message
+            if (data.message) {
+                html += `<div style="color: white; margin: 8px 0;">${data.message}</div>`;
+            }
+            
+            // Wallet info
+            if (data.wallet) {
+                html += `<div style="background: rgba(15, 52, 96, 0.3); padding: 10px; border-radius: 5px; margin: 8px 0;">`;
+                html += `<strong>💳 Wallet Connected:</strong><br>`;
+                html += `💰 Balance: ${formatICP(data.wallet.icpBalance)} ICP<br>`;
+                html += `🪙 FEL Tokens: ${data.wallet.felBalance.toLocaleString()}<br>`;
+                html += `📊 Transactions: ${data.wallet.transactionCount}`;
+                html += `</div>`;
+            }
+            
+            // Pet info
+            if (data.pet) {
+                html += `<div style="background: rgba(233, 69, 96, 0.2); padding: 10px; border-radius: 5px; margin: 8px 0;">`;
+                html += `<strong>🐾 New Pet Created:</strong><br>`;
+                html += `Name: ${data.pet.name}<br>`;
+                html += `Type: ${data.pet.type} ${getTypeEmoji(data.pet.type)}<br>`;
+                html += `⚡ Attack: ${data.pet.attack} | 🛡️ Defense: ${data.pet.defense} | ❤️ Health: ${data.pet.health}`;
+                html += `</div>`;
+            }
+            
+            // Gang info
+            if (data.gang) {
+                html += `<div style="background: rgba(15, 76, 117, 0.3); padding: 10px; border-radius: 5px; margin: 8px 0;">`;
+                html += `<strong>⚔️ Gang Created:</strong><br>`;
+                html += `Name: ${data.gang.name}<br>`;
+                html += `Formation: ${data.gang.formation} ${getFormationEmoji(data.gang.formation)}<br>`;
+                html += `⚡ Total Power: ${data.gang.totalPower.toLocaleString()}<br>`;
+                html += `👥 Members: ${data.gang.members.length} pets`;
+                html += `</div>`;
+            }
+            
+            // Battle result
+            if (data.result && data.result.winner) {
+                const isVictory = data.result.winner === 'You';
+                const resultColor = isVictory ? '#00ff88' : '#ff4757';
+                html += `<div style="background: rgba(${isVictory ? '0, 255, 136' : '255, 71, 87'}, 0.2); padding: 10px; border-radius: 5px; margin: 8px 0;">`;
+                html += `<strong style="color: ${resultColor};">⚔️ Battle Result: ${data.result.winner.toUpperCase()} WINS!</strong><br>`;
+                html += `🔥 Your Wins: ${data.result.yourWins} | 🔥 Opponent Wins: ${data.result.opponentWins}<br>`;
+                html += `✨ Experience: +${data.result.experienceGained}<br>`;
+                html += `💰 ICP Reward: ${data.result.icpReward}<br>`;
+                html += `🪙 FEL Reward: ${data.result.felReward}`;
+                html += `</div>`;
+            }
+            
+            // Stats
+            if (data.stats) {
+                html += `<div style="background: rgba(15, 52, 96, 0.3); padding: 10px; border-radius: 5px; margin: 8px 0;">`;
+                html += `<strong>📊 Game Statistics:</strong><br>`;
+                html += `👥 Total Wallets: ${data.stats.totalWallets}<br>`;
+                html += `💰 Total ICP in Game: ${data.stats.totalICPInGame}<br>`;
+                html += `🪙 FEL in Circulation: ${data.stats.totalFELInCirculation}<br>`;
+                html += `⚔️ Total Gangs: ${data.stats.totalGangs}<br>`;
+                html += `🏦 Treasury: ${data.stats.gameTreasuryBalance}<br>`;
+                html += `📈 Average Balance: ${data.stats.averageWalletBalance}`;
+                html += `</div>`;
+            }
+            
+            // Cost and balance info with USD values
+            if (data.cost) {
+                html += `<div style="color: #ffa502; margin: 8px 0;">💳 Cost: ${data.cost}`;
+                if (data.costUSD) {
+                    html += ` (${data.costUSD})`;
+                }
+                html += `</div>`;
+            }
+            
+            if (data.newBalance) {
+                html += `<div style="color: #00ff88; margin: 8px 0;">💰 New Balance: ${data.newBalance}</div>`;
+            }
+            
+            if (data.amount) {
+                html += `<div style="color: #3742fa; margin: 8px 0;">💵 Amount: ${data.amount}</div>`;
+            }
+            
+            // Price data
+            if (data.priceData) {
+                html += `<div style="background: rgba(55, 66, 250, 0.2); padding: 10px; border-radius: 5px; margin: 8px 0;">`;
+                html += `<strong>💰 USD Value:</strong><br>`;
+                html += `Value: ${data.priceData.usdValue}<br>`;
+                html += `ICP Price: ${data.priceData.price}<br>`;
+                html += `Source: ${data.priceData.source}`;
+                html += `</div>`;
+            }
+            
+            // Current price info
+            if (data.price) {
+                html += `<div style="background: rgba(55, 66, 250, 0.2); padding: 10px; border-radius: 5px; margin: 8px 0;">`;
+                html += `<strong>📈 Price Information:</strong><br>`;
+                html += `Current: ${data.price.current}<br>`;
+                html += `Source: ${data.price.source}<br>`;
+                html += `Updated: ${data.price.timestamp}`;
+                html += `</div>`;
+            }
+            
+            // URLs and technical info
+            if (data.url) {
+                html += `<div style="color: #ccc; font-size: 12px; margin: 8px 0; word-break: break-all;">🔗 ${data.url}</div>`;
+            }
+            
+            if (data.note) {
+                html += `<div style="color: #ccc; font-style: italic; margin: 8px 0; font-size: 14px;">${data.note}</div>`;
+            }
+            
+            html += `</div>`;
+            return html;
+        }
+        
+        function getTypeEmoji(type) {
+            switch(type) {
+                case 'Fire': return '🔥';
+                case 'Water': return '💧';
+                case 'Earth': return '🌍';
+                case 'Air': return '💨';
+                default: return '⭐';
+            }
+        }
+        
+        function getFormationEmoji(formation) {
+            switch(formation) {
+                case 'Offensive': return '⚔️';
+                case 'Defensive': return '🛡️';
+                case 'Balanced': return '⚖️';
+                case 'Swift': return '💨';
+                default: return '⭐';
+            }
+        }
+        
+        function updateConnectionStatus(connected) {
+            const status = document.getElementById('connectionStatus');
+            status.className = connected ? 'connection-status connected' : 'connection-status';
+        }
+        
+        function formatICP(e8s) {
+            return (parseInt(e8s) / 100000000).toFixed(2);
+        }
+        
+        function icpToE8s(icp) {
+            return Math.floor(parseFloat(icp) * 100000000);
+        }
+        
+        // Load existing wallets on startup
+        function loadExistingWallets() {
+            if (!walletService) return;
+            
+            const wallets = walletService.getStoredWallets();
+            if (wallets.length > 0) {
+                // Auto-load the first wallet if available
+                const wallet = wallets[0];
+                walletData = {
+                    owner: wallet.principal,
+                    icpBalance: parseInt(wallet.balance) || 0,
+                    felBalance: wallet.felBalance || 0,
+                    totalSpent: 0,
+                    totalEarned: parseInt(wallet.balance) || 0,
+                    transactionCount: wallet.transactions?.length || 0,
+                    mnemonic: wallet.mnemonic
+                };
+                
+                connectedWallet = wallet.principal;
+                updateWalletUI();
+                updateConnectionStatus(true);
+                
+                // Hide wallet actions, show wallet balance
+                document.getElementById('walletActions').style.display = 'none';
+            }
+        }
+        
+        // Create new wallet
+        async function createNewWallet() {
+            try {
+                showLoading(true);
+                
+                if (!walletService) {
+                    showResult({ error: "Wallet service not initialized" });
+                    return;
+                }
+                
+                const result = await walletService.createWallet();
+                
+                if (result.success) {
+                    // Show the mnemonic for the user to save
+                    document.getElementById('displayMnemonic').textContent = result.wallet.mnemonic;
+                    document.getElementById('newWalletDisplay').style.display = 'block';
+                    
+                    // Store the wallet data temporarily
+                    window.tempWalletData = result.wallet;
+                    
+                    showResult({
+                        action: "createWallet",
+                        status: "success",
+                        message: result.message,
+                        wallet: {
+                            principal: result.wallet.principal,
+                            balance: result.wallet.balance,
+                            felBalance: result.wallet.felBalance
+                        },
+                        note: "⚠️ Please save your recovery phrase before continuing!"
+                    });
+                } else {
+                    showResult({ 
+                        action: "createWallet",
+                        status: "error",
+                        error: result.error 
+                    });
+                }
+            } catch (error) {
+                showResult({ error: error.message });
+            } finally {
+                showLoading(false);
+            }
+        }
+        
+        // Copy mnemonic to clipboard
+        function copyMnemonic() {
+            const mnemonic = document.getElementById('displayMnemonic').textContent;
+            navigator.clipboard.writeText(mnemonic).then(() => {
+                showResult({
+                    action: "copyMnemonic",
+                    status: "success",
+                    message: "Recovery phrase copied to clipboard!",
+                    note: "Store this safely - you'll need it to recover your wallet."
+                });
+            }).catch(() => {
+                // Fallback for browsers that don't support clipboard API
+                const textArea = document.createElement('textarea');
+                textArea.value = mnemonic;
+                document.body.appendChild(textArea);
+                textArea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textArea);
+                
+                showResult({
+                    action: "copyMnemonic",
+                    status: "success",
+                    message: "Recovery phrase copied! (fallback method)",
+                    note: "Store this safely - you'll need it to recover your wallet."
+                });
+            });
+        }
+        
+        // Confirm mnemonic saved and activate wallet
+        function confirmMnemonicSaved() {
+            if (!window.tempWalletData) {
+                showResult({ error: "No wallet data found" });
+                return;
+            }
+            
+            const wallet = window.tempWalletData;
+            
+            // Set as active wallet
+            walletData = {
+                owner: wallet.principal,
+                icpBalance: parseInt(wallet.balance) || 0,
+                felBalance: wallet.felBalance || 1000,
+                totalSpent: 0,
+                totalEarned: parseInt(wallet.balance) || 0,
+                transactionCount: wallet.transactions?.length || 0,
+                mnemonic: wallet.mnemonic
+            };
+            
+            connectedWallet = wallet.principal;
+            
+            // Update UI
+            updateWalletUI();
+            updateConnectionStatus(true);
+            
+            // Hide creation forms, show wallet balance
+            document.getElementById('walletActions').style.display = 'none';
+            document.getElementById('newWalletDisplay').style.display = 'none';
+            
+            showResult({
+                action: "walletActivated",
+                status: "success",
+                message: "Wallet activated successfully! Welcome to DfinyFelps!",
+                wallet: {
+                    principal: wallet.principal,
+                    balance: formatICP(walletData.icpBalance) + " ICP",
+                    felBalance: walletData.felBalance + " FEL"
+                }
+            });
+            
+            // Clean up temp data
+            delete window.tempWalletData;
+        }
+        
+        // Show recovery form
+        function showRecoveryForm() {
+            document.getElementById('recoveryForm').style.display = 'block';
+            document.getElementById('mnemonicInput').focus();
+        }
+        
+        // Hide recovery form
+        function hideRecoveryForm() {
+            document.getElementById('recoveryForm').style.display = 'none';
+            document.getElementById('mnemonicInput').value = '';
+            document.getElementById('accountIndexInput').value = '0';
+        }
+        
+        // Recover wallet from mnemonic
+        async function recoverWallet() {
+            try {
+                showLoading(true);
+                
+                const mnemonic = document.getElementById('mnemonicInput').value.trim();
+                const accountIndex = parseInt(document.getElementById('accountIndexInput').value) || 0;
+                
+                if (!mnemonic) {
+                    showResult({ 
+                        action: "recoverWallet",
+                        status: "error",
+                        error: "Please enter your 12-word recovery phrase" 
+                    });
+                    return;
+                }
+                
+                if (!walletService) {
+                    showResult({ error: "Wallet service not initialized" });
+                    return;
+                }
+                
+                const result = await walletService.recoverWallet(mnemonic, accountIndex);
+                
+                if (result.success) {
+                    const wallet = result.wallet;
+                    
+                    // Set as active wallet
+                    walletData = {
+                        owner: wallet.principal,
+                        icpBalance: parseInt(wallet.balance) || 0,
+                        felBalance: wallet.felBalance || 0,
+                        totalSpent: 0,
+                        totalEarned: parseInt(wallet.balance) || 0,
+                        transactionCount: wallet.transactions?.length || 0,
+                        mnemonic: wallet.mnemonic
+                    };
+                    
+                    connectedWallet = wallet.principal;
+                    
+                    // Update UI
+                    updateWalletUI();
+                    updateConnectionStatus(true);
+                    
+                    // Hide forms, show wallet
+                    document.getElementById('walletActions').style.display = 'none';
+                    hideRecoveryForm();
+                    
+                    showResult({
+                        action: "recoverWallet",
+                        status: "success",
+                        message: result.message,
+                        wallet: {
+                            principal: wallet.principal,
+                            balance: formatICP(walletData.icpBalance) + " ICP",
+                            felBalance: walletData.felBalance + " FEL",
+                            type: result.existed ? "existing" : "recovered"
+                        }
+                    });
+                } else {
+                    showResult({
+                        action: "recoverWallet",
+                        status: "error",
+                        error: result.error
+                    });
+                }
+            } catch (error) {
+                showResult({ 
+                    action: "recoverWallet",
+                    status: "error",
+                    error: error.message 
+                });
+            } finally {
+                showLoading(false);
+            }
+        }
+        
+        // Legacy connect wallet function (for backward compatibility)
+        async function connectWallet() {
+            // For now, just show instructions to create or recover wallet
+            showResult({
+                action: "connectWallet",
+                status: "info",
+                message: "Please create a new wallet or recover from your mnemonic phrase to get started.",
+                note: "Use the buttons above to create or recover your ICP wallet."
+            });
+        }
+        
+        function updateWalletUI() {
+            if (walletData) {
+                // Update wallet status
+                const walletStatus = document.getElementById('walletStatus');
+                walletStatus.innerHTML = '<strong>✅ Wallet Connected</strong><p>Ready to play DfinyFelps!</p>';
+                walletStatus.className = 'wallet-status wallet-connected';
+                
+                // Show balance section and price display
+                document.getElementById('walletBalance').style.display = 'block';
+                document.getElementById('refreshBtn').style.display = 'block';
+                document.getElementById('priceDisplay').style.display = 'block';
+                
+                // Update balance values
+                const icpBalance = formatICP(walletData.icpBalance);
+                document.getElementById('icpBalance').textContent = icpBalance + ' ICP';
+                document.getElementById('felBalance').textContent = walletData.felBalance + ' FEL';
+                document.getElementById('totalSpent').textContent = formatICP(walletData.totalSpent) + ' ICP';
+                document.getElementById('totalEarned').textContent = formatICP(walletData.totalEarned) + ' ICP';
+                document.getElementById('transactionCount').textContent = walletData.transactionCount;
+                
+                // Update USD value
+                updateUSDValue(icpBalance);
+            }
+        }
+        
+        // Update USD value based on current price
+        function updateUSDValue(icpAmount) {
+            if (walletService && walletService.getCurrentPrice()) {
+                const usdValue = walletService.calculateUSDValue(icpAmount);
+                const usdElement = document.getElementById('usdValue');
+                
+                if (usdValue && usdElement) {
+                    usdElement.textContent = `$${usdValue.usd.toFixed(2)}`;
+                } else {
+                    usdElement.textContent = '$0.00';
+                }
+            }
+        }
+        
+        // Update price display
+        function updatePriceDisplay() {
+            if (walletService && walletService.getCurrentPrice()) {
+                const priceData = walletService.getCurrentPrice();
+                
+                document.getElementById('currentICPPrice').textContent = `$${priceData.price.toFixed(2)}`;
+                document.getElementById('priceSource').textContent = `Source: ${priceData.source}`;
+                document.getElementById('priceTimestamp').textContent = `Last updated: ${new Date(priceData.timestamp).toLocaleTimeString()}`;
+                
+                // Update USD values if wallet is connected
+                if (walletData) {
+                    const icpBalance = formatICP(walletData.icpBalance);
+                    updateUSDValue(icpBalance);
+                }
+            }
+        }
+        
+        // Refresh ICP price
+        async function refreshPrice() {
+            if (!walletService) {
+                showResult({ error: "Wallet service not initialized" });
+                return;
+            }
+            
+            try {
+                showLoading(true);
+                
+                const priceData = await walletService.updateICPPrice();
+                
+                if (priceData) {
+                    updatePriceDisplay();
+                    showResult({
+                        action: "refreshPrice",
+                        status: "success",
+                        message: `ICP price updated: $${priceData.price.toFixed(2)}`,
+                        price: {
+                            current: `$${priceData.price.toFixed(2)}`,
+                            source: priceData.source,
+                            timestamp: new Date(priceData.timestamp).toLocaleString()
+                        }
+                    });
+                } else {
+                    showResult({
+                        action: "refreshPrice",
+                        status: "error",
+                        error: "Failed to fetch ICP price"
+                    });
+                }
+            } catch (error) {
+                showResult({
+                    action: "refreshPrice", 
+                    status: "error",
+                    error: error.message
+                });
+            } finally {
+                showLoading(false);
+            }
+        }
+        
+        async function refreshWallet() {
+            if (!connectedWallet) {
+                showResult({ error: "No wallet connected" });
+                return;
+            }
+            
+            showResult({
+                action: "refreshWallet",
+                status: "success", 
+                message: "Wallet refreshed",
+                currentBalance: formatICP(walletData.icpBalance) + " ICP"
+            });
+            
+            updateWalletUI();
+        }
+        
+        // Deposit/Withdraw functions
+        function showDepositForm() {
+            document.getElementById('depositForm').style.display = 'block';
+            document.getElementById('withdrawForm').style.display = 'none';
+            
+            // Update deposit limits display
+            updateDepositLimitsDisplay();
+        }
+        
+        function updateDepositLimitsDisplay() {
+            if (!connectedWallet || !walletService) return;
+            
+            const wallet = walletService.getWalletByPrincipal(connectedWallet);
+            const today = new Date().toDateString();
+            const todayDeposits = (wallet?.transactions || []).filter(tx => 
+                tx.type === 'deposit' && 
+                new Date(tx.timestamp).toDateString() === today
+            );
+            
+            const dailyDepositLimit = 500;
+            const todayDepositTotal = todayDeposits.reduce((sum, tx) => 
+                sum + parseFloat(ICPWalletRecovery.formatICP(tx.amount)), 0
+            );
+            
+            const remainingDaily = dailyDepositLimit - todayDepositTotal;
+            
+            // Update UI if elements exist
+            const depositLimitsDiv = document.getElementById('depositLimits');
+            if (depositLimitsDiv) {
+                depositLimitsDiv.innerHTML = `
+                    <div class="deposit-limits">
+                        <h4>Deposit Limits</h4>
+                        <p><strong>Single deposit:</strong> 0.001 - 100 ICP</p>
+                        <p><strong>Daily limit:</strong> ${dailyDepositLimit} ICP</p>
+                        <p><strong>Used today:</strong> ${todayDepositTotal.toFixed(4)} ICP</p>
+                        <p><strong>Available today:</strong> ${remainingDaily.toFixed(4)} ICP</p>
+                        ${remainingDaily < 1 ? '<p class="warning">⚠️ Low daily limit remaining</p>' : ''}
+                    </div>
+                `;
+            }
+        }
+        
+        function hideDepositForm() {
+            document.getElementById('depositForm').style.display = 'none';
+        }
+        
+        function showWithdrawForm() {
+            document.getElementById('withdrawForm').style.display = 'block';
+            document.getElementById('depositForm').style.display = 'none';
+        }
+        
+        function hideWithdrawForm() {
+            document.getElementById('withdrawForm').style.display = 'none';
+        }
+        
+        async function depositICP() {
+            const amount = document.getElementById('depositAmount').value;
+            if (!amount || amount <= 0) {
+                showResult({ error: "Please enter a valid amount" });
+                return;
+            }
+            
+            if (!connectedWallet) {
+                showResult({ error: "Please connect your wallet first" });
+                return;
+            }
+            
+            // Realistic deposit limitations - simulate real-world constraints
+            const depositAmount = parseFloat(amount);
+            const maxSingleDeposit = 100; // Max 100 ICP per deposit
+            const dailyDepositLimit = 500; // Max 500 ICP per day
+            const minDeposit = 0.001; // Minimum 0.001 ICP
+            
+            if (depositAmount < minDeposit) {
+                showResult({ 
+                    error: "Deposit amount too small", 
+                    minimum: `${minDeposit} ICP`,
+                    entered: `${depositAmount} ICP`
+                });
+                return;
+            }
+            
+            if (depositAmount > maxSingleDeposit) {
+                showResult({ 
+                    error: "Deposit amount exceeds single transaction limit", 
+                    maximum: `${maxSingleDeposit} ICP`,
+                    entered: `${depositAmount} ICP`
+                });
+                return;
+            }
+            
+            // Check daily deposit limit (simulate)
+            const wallet = walletService?.getWalletByPrincipal(connectedWallet);
+            const today = new Date().toDateString();
+            const todayDeposits = (wallet?.transactions || []).filter(tx => 
+                tx.type === 'deposit' && 
+                new Date(tx.timestamp).toDateString() === today
+            );
+            
+            const todayDepositTotal = todayDeposits.reduce((sum, tx) => 
+                sum + parseFloat(ICPWalletRecovery.formatICP(tx.amount)), 0
+            );
+            
+            if (todayDepositTotal + depositAmount > dailyDepositLimit) {
+                showResult({ 
+                    error: "Daily deposit limit exceeded", 
+                    dailyLimit: `${dailyDepositLimit} ICP`,
+                    todayUsed: `${todayDepositTotal.toFixed(4)} ICP`,
+                    available: `${(dailyDepositLimit - todayDepositTotal).toFixed(4)} ICP`,
+                    requested: `${depositAmount} ICP`
+                });
+                return;
+            }
+            
+            // Simulate blockchain deposit process
+            if (!confirm(`Deposit ${amount} ICP to your wallet?\n\nThis simulates a real blockchain deposit.\nIn production, this would require:\n- External ICP transfer to your account\n- Blockchain confirmation\n- Network fees\n\nProceed with simulation?`)) {
+                return;
+            }
+            
+            try {
+                showLoading(true);
+                
+                // Simulate network delay for blockchain confirmation
+                await new Promise(resolve => setTimeout(resolve, 2000));
+                
+                const e8sAmount = icpToE8s(amount);
+                
+                // Update wallet balance
+                const oldBalance = walletData.icpBalance;
+                walletData.icpBalance += e8sAmount;
+                walletData.totalEarned += e8sAmount;
+                walletData.transactionCount += 1;
+                
+                // Record transaction with price data
+                if (walletService && connectedWallet) {
+                    await walletService.updateWalletBalanceWithTransaction(
+                        connectedWallet,
+                        walletData.icpBalance,
+                        'deposit',
+                        `Deposited ${amount} ICP via blockchain simulation`,
+                        {
+                            depositLimits: {
+                                dailyUsed: todayDepositTotal + depositAmount,
+                                dailyLimit: dailyDepositLimit,
+                                singleLimit: maxSingleDeposit
+                            }
+                        }
+                    );
+                }
+                
+                // Get USD values for display
+                const currentPrice = walletService?.getCurrentPrice();
+                const usdValue = currentPrice ? walletService.calculateUSDValue(amount) : null;
+                
+                showResult({
+                    action: "depositICP",
+                    status: "success",
+                    amount: amount + " ICP",
+                    newBalance: formatICP(walletData.icpBalance) + " ICP",
+                    message: "ICP deposited successfully! (Blockchain simulation)",
+                    depositInfo: {
+                        dailyUsed: `${(todayDepositTotal + depositAmount).toFixed(4)} ICP`,
+                        dailyRemaining: `${(dailyDepositLimit - todayDepositTotal - depositAmount).toFixed(4)} ICP`
+                    },
+                    priceData: usdValue ? {
+                        usdValue: `$${usdValue.usd.toFixed(2)}`,
+                        price: `$${usdValue.price.toFixed(2)}`,
+                        source: usdValue.source
+                    } : null
+                });
+                
+                updateWalletUI();
+                hideDepositForm();
+                
+            } catch (error) {
+                showResult({ 
+                    error: `Deposit failed: ${error.message}`,
+                    action: "depositICP",
+                    status: "failed"
+                });
+            } finally {
+                showLoading(false);
+            }
+        }
+        
+        async function withdrawICP() {
+            const amount = document.getElementById('withdrawAmount').value;
+            if (!amount || amount <= 0) {
+                showResult({ error: "Please enter a valid amount" });
+                return;
+            }
+            
+            if (!connectedWallet) {
+                showResult({ error: "Please connect your wallet first" });
+                return;
+            }
+            
+            const e8sAmount = icpToE8s(amount);
+            if (walletData.icpBalance < e8sAmount) {
+                showResult({ 
+                    error: "Insufficient balance",
+                    available: formatICP(walletData.icpBalance) + " ICP",
+                    requested: amount + " ICP"
+                });
+                return;
+            }
+            
+            try {
+                showLoading(true);
+                
+                // Update wallet balance
+                walletData.icpBalance -= e8sAmount;
+                walletData.transactionCount += 1;
+                
+                showResult({
+                    action: "withdrawICP",
+                    status: "success",
+                    amount: amount + " ICP",
+                    newBalance: formatICP(walletData.icpBalance) + " ICP",
+                    message: "ICP withdrawn successfully!"
+                });
+                
+                updateWalletUI();
+                hideWithdrawForm();
+                
+            } catch (error) {
+                showResult({ error: error.message });
+            } finally {
+                showLoading(false);
+            }
+        }
+        
+        // Game functions
+        async function createRandomPet() {
+            if (!connectedWallet) {
+                showResult({ error: "Please connect your wallet first" });
+                return;
+            }
+            
+            const petCost = 10000000; // 0.1 ICP in e8s
+            if (walletData.icpBalance < petCost) {
+                showResult({ 
+                    error: "Insufficient balance for pet creation",
+                    required: "0.1 ICP",
+                    available: formatICP(walletData.icpBalance) + " ICP"
+                });
+                return;
+            }
+            
+            try {
+                showLoading(true);
+                
+                const petNames = ['Blaze', 'Aqua', 'Rocky', 'Zephyr', 'Nova', 'Storm'];
+                const petTypes = ['Fire', 'Water', 'Earth', 'Air'];
+                const randomName = petNames[Math.floor(Math.random() * petNames.length)];
+                const randomType = petTypes[Math.floor(Math.random() * petTypes.length)];
+                
+                // Deduct cost from wallet
+                const oldBalance = walletData.icpBalance;
+                walletData.icpBalance -= petCost;
+                walletData.totalSpent += petCost;
+                walletData.transactionCount += 1;
+                
+                // Record transaction with price data
+                if (walletService && connectedWallet) {
+                    await walletService.updateWalletBalanceWithTransaction(
+                        connectedWallet,
+                        walletData.icpBalance,
+                        'game_purchase',
+                        `Created pet: ${randomName} (${randomType})`,
+                        {
+                            type: 'pet_creation',
+                            petName: randomName,
+                            petType: randomType,
+                            cost: '0.1 ICP'
+                        }
+                    );
+                }
+                
+                // Get USD cost for display
+                const costUSD = walletService?.calculateUSDValue('0.1');
+                
+                showResult({
+                    action: "createPet",
+                    status: "success",
+                    pet: {
+                        id: Math.floor(Math.random() * 1000) + 1,
+                        name: randomName,
+                        type: randomType,
+                        level: 1,
+                        health: 100,
+                        attack: 20 + Math.floor(Math.random() * 10),
+                        defense: 15 + Math.floor(Math.random() * 8)
+                    },
+                    cost: "0.1 ICP",
+                    costUSD: costUSD ? `$${costUSD.usd.toFixed(2)}` : null,
+                    newBalance: formatICP(walletData.icpBalance) + " ICP"
+                });
+                
+                updateWalletUI();
+                
+            } catch (error) {
+                showResult({ error: error.message });
+            } finally {
+                showLoading(false);
+            }
+        }
+        
+        async function createRandomGang() {
+            if (!connectedWallet) {
+                showResult({ error: "Please connect your wallet first" });
+                return;
+            }
+            
+            const gangCost = 50000000; // 0.5 ICP in e8s
+            if (walletData.icpBalance < gangCost) {
+                showResult({ 
+                    error: "Insufficient balance for gang creation",
+                    required: "0.5 ICP",
+                    available: formatICP(walletData.icpBalance) + " ICP"
+                });
+                return;
+            }
+            
+            try {
+                showLoading(true);
+                
+                const gangNames = ['Fire Dragons', 'Water Guardians', 'Earth Titans', 'Air Dancers', 'Storm Riders'];
+                const formations = ['Offensive', 'Defensive', 'Balanced', 'Swift'];
+                const randomName = gangNames[Math.floor(Math.random() * gangNames.length)];
+                const randomFormation = formations[Math.floor(Math.random() * formations.length)];
+                
+                // Deduct cost from wallet
+                walletData.icpBalance -= gangCost;
+                walletData.totalSpent += gangCost;
+                walletData.transactionCount += 1;
+                
+                showResult({
+                    action: "createGang",
+                    status: "success",
+                    gang: {
+                        id: Math.floor(Math.random() * 100) + 1,
+                        name: randomName,
+                        description: "A powerful gang of pets",
+                        formation: randomFormation,
+                        members: [1, 2, 3],
+                        totalPower: 300 + Math.floor(Math.random() * 200),
+                        wins: 0,
+                        losses: 0
+                    },
+                    cost: "0.5 ICP",
+                    newBalance: formatICP(walletData.icpBalance) + " ICP"
+                });
+                
+                updateWalletUI();
+                
+            } catch (error) {
+                showResult({ error: error.message });
+            } finally {
+                showLoading(false);
+            }
+        }
+        
+        async function startGangBattle() {
+            if (!connectedWallet) {
+                showResult({ error: "Please connect your wallet first" });
+                return;
+            }
+            
+            const battleCost = 25000000; // 0.25 ICP in e8s
+            if (walletData.icpBalance < battleCost) {
+                showResult({ 
+                    error: "Insufficient balance for battle entry fee",
+                    required: "0.25 ICP",
+                    available: formatICP(walletData.icpBalance) + " ICP"
+                });
+                return;
+            }
+            
+            try {
+                showLoading(true);
+                
+                // Deduct entry fee
+                walletData.icpBalance -= battleCost;
+                walletData.totalSpent += battleCost;
+                walletData.transactionCount += 1;
+                
+                // Simulate battle result
+                const won = Math.random() > 0.5;
+                const battleReward = won ? 50000000 : 0; // 0.5 ICP reward if won
+                const felReward = won ? 150 : 25;
+                
+                if (won) {
+                    walletData.icpBalance += battleReward;
+                    walletData.felBalance += felReward;
+                    walletData.totalEarned += battleReward;
+                    walletData.transactionCount += 1;
+                }
+                
+                showResult({
+                    action: "gangBattle",
+                    status: won ? "victory" : "defeat",
+                    result: {
+                        winner: won ? "You" : "Opponent",
+                        totalRounds: 3,
+                        yourWins: won ? 2 : 1,
+                        opponentWins: won ? 1 : 2,
+                        experienceGained: 25,
+                        icpReward: won ? "0.5 ICP" : "0 ICP",
+                        felReward: felReward + " FEL"
+                    },
+                    entryCost: "0.25 ICP",
+                    newBalance: formatICP(walletData.icpBalance) + " ICP"
+                });
+                
+                updateWalletUI();
+                
+            } catch (error) {
+                showResult({ error: error.message });
+            } finally {
+                showLoading(false);
+            }
+        }
+        
+        // Stats and transactions
+        async function getGameStats() {
+            showResult({
+                action: "getGameStats",
+                status: "success",
+                stats: {
+                    totalWallets: 42,
+                    totalICPInGame: "1,234.56 ICP",
+                    totalFELInCirculation: "456,789 FEL", 
+                    totalGangs: 18,
+                    gameTreasuryBalance: "567.89 ICP",
+                    averageWalletBalance: "29.4 ICP"
+                }
+            });
+            
+            // Update stats UI
+            document.getElementById('totalWallets').textContent = '42';
+            document.getElementById('totalICPInGame').textContent = '1,234';
+            document.getElementById('totalGangs').textContent = '18';
+            document.getElementById('gameTreasury').textContent = '567';
+        }
+        
+        async function loadTransactions() {
+            if (!connectedWallet) {
+                showResult({ error: "Please connect your wallet first" });
+                return;
+            }
+            
+            const mockTransactions = [
+                {
+                    id: 1,
+                    type: 'deposit',
+                    amount: '+1.00 ICP',
+                    description: 'Welcome bonus',
+                    timestamp: new Date().toLocaleString()
+                },
+                {
+                    id: 2,
+                    type: 'purchase',
+                    amount: '-0.1 ICP',
+                    description: 'Created pet: Blaze',
+                    timestamp: new Date().toLocaleString()
+                },
+                {
+                    id: 3,
+                    type: 'reward',
+                    amount: '+0.5 ICP',
+                    description: 'Gang battle victory',
+                    timestamp: new Date().toLocaleString()
+                }
+            ];
+            
+            const transactionList = document.getElementById('transactionList');
+            transactionList.innerHTML = mockTransactions.map(tx => `
+                <div class="transaction-item ${tx.type}">
+                    <div class="transaction-amount">${tx.amount}</div>
+                    <div class="transaction-desc">${tx.description}</div>
+                    <div class="transaction-desc">${tx.timestamp}</div>
+                </div>
+            `).join('');
+            
+            showResult({
+                action: "loadTransactions", 
+                status: "success",
+                transactions: mockTransactions
+            });
+        }
+        
+        // Wallet Manager Functions
+        function showWalletManager() {
+            if (!walletService) {
+                showResult({ error: "Wallet service not initialized" });
+                return;
+            }
+            
+            const walletManager = document.getElementById('walletManager');
+            walletManager.style.display = 'block';
+            
+            // Load and display all wallets
+            updateWalletManagerList();
+        }
+        
+        function hideWalletManager() {
+            document.getElementById('walletManager').style.display = 'none';
+        }
+        
+        function updateWalletManagerList() {
+            const wallets = walletService.getStoredWallets();
+            const listContainer = document.getElementById('walletManagerList');
+            
+            if (wallets.length === 0) {
+                listContainer.innerHTML = '<p style="color: #ccc; text-align: center; padding: 20px;">No wallets found. Create or import a wallet to get started.</p>';
+                return;
+            }
+            
+            listContainer.innerHTML = wallets.map((wallet, index) => `
+                <div class="wallet-item" style="background: rgba(15, 52, 96, 0.3); border-radius: 8px; padding: 15px; margin: 10px 0; border-left: 3px solid ${wallet.principal === connectedWallet ? '#00ff88' : '#0f4c75'};">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <div style="font-weight: bold; color: #00ff88;">
+                                ${wallet.principal === connectedWallet ? '🔗 ' : ''}Wallet ${index + 1}
+                            </div>
+                            <div style="font-size: 12px; color: #ccc; font-family: monospace;">
+                                ${wallet.principal.slice(0, 12)}...${wallet.principal.slice(-8)}
+                            </div>
+                            <div style="margin-top: 5px;">
+                                <span style="color: #3742fa;">💰 ${ICPWalletRecovery.formatICP(wallet.balance)} ICP</span>
+                                <span style="color: #ff6b7a; margin-left: 15px;">🎮 ${wallet.felBalance || 0} FEL</span>
+                            </div>
+                            <div style="font-size: 11px; color: #999; margin-top: 3px;">
+                                📈 ${wallet.transactions?.length || 0} transactions
+                            </div>
+                        </div>
+                        <div style="display: flex; flex-direction: column; gap: 5px;">
+                            ${wallet.principal !== connectedWallet ? 
+                                `<button class="btn" style="padding: 5px 10px; font-size: 12px;" onclick="switchToWallet('${wallet.principal}')">
+                                    🔄 Switch
+                                </button>` : 
+                                '<span style="color: #00ff88; font-size: 12px;">✅ Active</span>'
+                            }
+                            <button class="btn warning" style="padding: 5px 10px; font-size: 12px;" onclick="exportWallet('${wallet.principal}')">
+                                📤 Export
+                            </button>
+                            ${wallet.principal !== connectedWallet ? 
+                                `<button class="btn" style="padding: 5px 10px; font-size: 12px; background: #ff4757;" onclick="deleteWallet('${wallet.principal}')">
+                                    🗑️ Delete
+                                </button>` : ''
+                            }
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        function switchToWallet(principal) {
+            const wallet = walletService.getWalletByPrincipal(principal);
+            if (!wallet) {
+                showResult({ error: "Wallet not found" });
+                return;
+            }
+            
+            // Update current wallet data
+            walletData = {
+                owner: wallet.principal,
+                icpBalance: parseInt(wallet.balance) || 0,
+                felBalance: wallet.felBalance || 0,
+                totalSpent: 0,
+                totalEarned: parseInt(wallet.balance) || 0,
+                transactionCount: wallet.transactions?.length || 0,
+                mnemonic: wallet.mnemonic
+            };
+            
+            connectedWallet = wallet.principal;
+            
+            // Update UI
+            updateWalletUI();
+            updateWalletManagerList();
+            
+            showResult({
+                action: "switchWallet",
+                status: "success",
+                message: `Switched to wallet: ${principal.slice(0, 12)}...`,
+                balance: `${ICPWalletRecovery.formatICP(wallet.balance)} ICP`
+            });
+        }
+        
+        function exportWallet(principal) {
+            const result = walletService.exportWallet(principal);
+            if (result.success) {
+                // Create download
+                const blob = new Blob([result.json], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `dfinyfelps-wallet-${principal.slice(0, 8)}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                
+                showResult({
+                    action: "exportWallet",
+                    status: "success",
+                    message: "Wallet exported successfully!",
+                    filename: `dfinyfelps-wallet-${principal.slice(0, 8)}.json`,
+                    note: "Keep this file safe - it contains your wallet recovery information."
+                });
+            } else {
+                showResult({ error: result.error });
+            }
+        }
+        
+        function deleteWallet(principal) {
+            if (principal === connectedWallet) {
+                showResult({ error: "Cannot delete the currently active wallet" });
+                return;
+            }
+            
+            if (!confirm(`Are you sure you want to delete wallet ${principal.slice(0, 12)}...?\n\nThis action cannot be undone. Make sure you have exported your wallet first!`)) {
+                return;
+            }
+            
+            const deleted = walletService.deleteWallet(principal);
+            if (deleted) {
+                updateWalletManagerList();
+                showResult({
+                    action: "deleteWallet",
+                    status: "success",
+                    message: "Wallet deleted successfully"
+                });
+            } else {
+                showResult({ error: "Failed to delete wallet" });
+            }
+        }
+        
+        function addNewWallet() {
+            hideWalletManager();
+            createNewWallet();
+        }
+        
+        function importWalletForm() {
+            document.getElementById('importWalletForm').style.display = 'block';
+        }
+        
+        function hideImportForm() {
+            document.getElementById('importWalletForm').style.display = 'none';
+            document.getElementById('importMnemonic').value = '';
+            document.getElementById('importWalletName').value = '';
+        }
+        
+        async function importWalletFromForm() {
+            const mnemonic = document.getElementById('importMnemonic').value.trim();
+            const walletName = document.getElementById('importWalletName').value.trim();
+            
+            if (!mnemonic) {
+                showResult({ error: "Please enter a recovery phrase" });
+                return;
+            }
+            
+            try {
+                showLoading(true);
+                const result = await walletService.recoverWallet(mnemonic, 0);
+                
+                if (result.success) {
+                    // Optionally set custom name (for display purposes)
+                    if (walletName) {
+                        const wallet = walletService.getWalletByPrincipal(result.wallet.principal);
+                        if (wallet) {
+                            wallet.customName = walletName;
+                            walletService.storeWallet(wallet);
+                        }
+                    }
+                    
+                    hideImportForm();
+                    updateWalletManagerList();
+                    
+                    showResult({
+                        action: "importWallet",
+                        status: "success",
+                        message: result.existed ? "Wallet already exists and has been loaded" : "Wallet imported successfully!",
+                        wallet: {
+                            principal: result.wallet.principal,
+                            balance: `${ICPWalletRecovery.formatICP(result.wallet.balance)} ICP`,
+                            name: walletName || 'Imported Wallet'
+                        }
+                    });
+                } else {
+                    showResult({ error: result.error });
+                }
+            } catch (error) {
+                showResult({ error: error.message });
+            } finally {
+                showLoading(false);
+            }
+        }
+        
+        // Initialize
+        window.onload = function() {
+            updateConnectionStatus(false);
+        };
+        
+        // Add mobile-specific touch handling
+        document.addEventListener('touchstart', function() {}, { passive: true });
+    </script>
+</body>
+</html>

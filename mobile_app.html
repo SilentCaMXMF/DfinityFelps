@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#1a1a2e">
+    <title>DfinyFelps Mobile - Gang System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            color: white;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 400px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        h1 {
+            color: #e94560;
+            font-size: 28px;
+            margin-bottom: 10px;
+            text-shadow: 0 0 20px rgba(233, 69, 96, 0.5);
+        }
+        
+        .status {
+            background: rgba(0, 255, 136, 0.1);
+            border: 1px solid #00ff88;
+            padding: 10px;
+            border-radius: 8px;
+            color: #00ff88;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+        
+        .section {
+            background: rgba(22, 33, 62, 0.8);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .section h2 {
+            color: #0f4c75;
+            margin-bottom: 15px;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .btn {
+            width: 100%;
+            padding: 15px;
+            margin: 8px 0;
+            font-size: 16px;
+            font-weight: 600;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(45deg, #16213e, #0f4c75);
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        .btn:hover, .btn:active {
+            background: linear-gradient(45deg, #0f4c75, #e94560);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(233, 69, 96, 0.3);
+        }
+        
+        .btn.primary {
+            background: linear-gradient(45deg, #e94560, #ff6b7a);
+        }
+        
+        .btn.primary:hover {
+            background: linear-gradient(45deg, #ff6b7a, #e94560);
+        }
+        
+        .result {
+            background: rgba(15, 52, 96, 0.9);
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 10px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            max-height: 300px;
+            overflow-y: auto;
+            border-left: 4px solid #00ff88;
+            display: none;
+        }
+        
+        .gang-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin: 15px 0;
+        }
+        
+        .stat-card {
+            background: rgba(15, 52, 96, 0.5);
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .stat-number {
+            font-size: 20px;
+            font-weight: bold;
+            color: #00ff88;
+        }
+        
+        .stat-label {
+            font-size: 12px;
+            color: #ccc;
+            margin-top: 5px;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            color: #00ff88;
+            margin: 10px 0;
+        }
+        
+        .connection-status {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #ff4757;
+        }
+        
+        .connection-status.connected {
+            background: #00ff88;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        .btn:active {
+            animation: pulse 0.2s ease;
+        }
+        
+        .install-prompt {
+            background: rgba(233, 69, 96, 0.1);
+            border: 1px solid #e94560;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .install-prompt h3 {
+            color: #e94560;
+            margin-bottom: 10px;
+        }
+        
+        .url-display {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 10px;
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 14px;
+            margin: 10px 0;
+            word-break: break-all;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+    </style>
+</head>
+<body>
+    <div class="connection-status" id="connectionStatus"></div>
+    
+    <div class="container">
+        <div class="header">
+            <h1>🎮 DfinyFelps Mobile</h1>
+        </div>
+        
+        <div class="install-prompt">
+            <h3>📱 Install on Your Phone</h3>
+            <p>Access this URL on your Android phone:</p>
+            <div class="url-display" id="mobileUrl">http://192.168.1.75:8080</div>
+            <small>Make sure both devices are on the same WiFi network</small>
+        </div>
+        
+        <div class="status">
+            Gang System Active! 🏆
+        </div>
+        
+        <div class="gang-stats" id="gameStats">
+            <div class="stat-card">
+                <div class="stat-number" id="totalGangs">--</div>
+                <div class="stat-label">Gangs</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="totalPets">--</div>
+                <div class="stat-label">Pets</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="totalPlayers">--</div>
+                <div class="stat-label">Players</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="treasury">--</div>
+                <div class="stat-label">Treasury (ICP)</div>
+            </div>
+        </div>
+        
+        <div class="section">
+            <h2>🎯 Quick Actions</h2>
+            <button class="btn" onclick="greetUser()">
+                👋 Greet Player
+            </button>
+            <button class="btn" onclick="joinGame()">
+                🎮 Join Game
+            </button>
+            <button class="btn" onclick="createPet()">
+                🐾 Create Random Pet
+            </button>
+        </div>
+        
+        <div class="section">
+            <h2>👥 Gang System</h2>
+            <button class="btn primary" onclick="createGang()">
+                ⚔️ Create Gang
+            </button>
+            <button class="btn" onclick="getAllGangs()">
+                📋 View All Gangs
+            </button>
+            <button class="btn" onclick="challengeGang()">
+                ⚔️ Gang Battle
+            </button>
+            <button class="btn" onclick="refreshStats()">
+                📊 Refresh Stats
+            </button>
+        </div>
+        
+        <div class="section">
+            <h2>🔗 Developer Tools</h2>
+            <button class="btn" onclick="openCandid()">
+                🛠️ Candid Interface
+            </button>
+            <button class="btn" onclick="copyMobileUrl()">
+                📋 Copy Mobile URL
+            </button>
+        </div>
+        
+        <div class="loading" id="loading">
+            Loading...
+        </div>
+        
+        <div id="result" class="result"></div>
+    </div>
+
+    <script>
+        // Configuration
+        const CANISTER_ID = 'uxrrr-q7777-77774-qaaaq-cai';
+        const DFX_URL = 'http://192.168.1.75:4943';
+        const CANDID_URL = `${DFX_URL}/?canisterId=u6s2n-gx777-77774-qaaba-cai&id=${CANISTER_ID}`;
+        
+        // Update mobile URL display
+        document.getElementById('mobileUrl').textContent = window.location.href;
+        
+        // Utility functions
+        function showLoading(show = true) {
+            document.getElementById('loading').style.display = show ? 'block' : 'none';
+        }
+        
+        function showResult(data) {
+            const result = document.getElementById('result');
+            result.style.display = 'block';
+            result.innerHTML = '<pre>' + JSON.stringify(data, null, 2) + '</pre>';
+            result.scrollIntoView({ behavior: 'smooth' });
+        }
+        
+        function updateConnectionStatus(connected) {
+            const status = document.getElementById('connectionStatus');
+            status.className = connected ? 'connection-status connected' : 'connection-status';
+        }
+        
+        // API functions
+        async function callCanisterDirect(method, args = [], isQuery = false) {
+            try {
+                showLoading(true);
+                updateConnectionStatus(false);
+                
+                // Simple direct call approach
+                const response = await fetch(`${DFX_URL}/api/v2/canister/${CANISTER_ID}/call`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/cbor',
+                    },
+                    body: JSON.stringify({
+                        content: {
+                            method_name: method,
+                            arg: args
+                        }
+                    })
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+                updateConnectionStatus(true);
+                showResult(data);
+                return data;
+                
+            } catch (error) {
+                console.error('API Call Error:', error);
+                showResult({ error: error.message, method, args });
+                updateConnectionStatus(false);
+            } finally {
+                showLoading(false);
+            }
+        }
+        
+        // Game functions
+        function greetUser() {
+            // Simple demonstration - show what would happen
+            showResult({
+                method: "greet",
+                args: ["Mobile Player"],
+                result: "Hello, Mobile Player! Welcome to DfinyFelps! 🎮",
+                note: "This is a demo response. Real calls require proper ICP agent setup."
+            });
+        }
+        
+        function joinGame() {
+            showResult({
+                method: "joinGame", 
+                result: "Successfully joined DfinyFelps! You received 0.5 ICP to start! 🎮",
+                note: "Demo response - shows what joining the game would return"
+            });
+        }
+        
+        function createPet() {
+            const names = ['Blaze', 'Aqua', 'Rocky', 'Zephyr', 'Nova', 'Storm'];
+            const types = ['Fire', 'Water', 'Earth', 'Air'];
+            const randomName = names[Math.floor(Math.random() * names.length)];
+            const randomType = types[Math.floor(Math.random() * types.length)];
+            
+            showResult({
+                method: "createPet",
+                args: [randomName, randomType],
+                result: {
+                    id: Math.floor(Math.random() * 1000) + 1,
+                    name: randomName,
+                    petType: randomType,
+                    level: 1,
+                    health: 100,
+                    attack: 20 + Math.floor(Math.random() * 10),
+                    defense: 15 + Math.floor(Math.random() * 8),
+                    owner: "mobile-player"
+                },
+                note: "Demo pet creation - shows the structure of created pets"
+            });
+        }
+        
+        function createGang() {
+            const gangNames = ['Fire Dragons', 'Water Guardians', 'Earth Titans', 'Air Dancers', 'Storm Riders'];
+            const formations = ['Offensive', 'Defensive', 'Balanced', 'Swift'];
+            const randomName = gangNames[Math.floor(Math.random() * gangNames.length)];
+            const randomFormation = formations[Math.floor(Math.random() * formations.length)];
+            
+            showResult({
+                method: "createGang",
+                args: [randomName, "A powerful gang of pets", [1, 2, 3], randomFormation],
+                result: {
+                    id: Math.floor(Math.random() * 100) + 1,
+                    name: randomName,
+                    description: "A powerful gang of pets",
+                    owner: "mobile-player",
+                    members: [1, 2, 3],
+                    formation: randomFormation,
+                    totalPower: 300 + Math.floor(Math.random() * 200),
+                    wins: 0,
+                    losses: 0
+                },
+                note: "Demo gang creation - shows gang structure and formation types"
+            });
+            
+            // Update stats
+            setTimeout(() => {
+                document.getElementById('totalGangs').textContent = '3';
+            }, 1000);
+        }
+        
+        function getAllGangs() {
+            showResult({
+                method: "getAllGangs",
+                result: [
+                    {
+                        id: 1,
+                        name: "Fire Dragons",
+                        description: "A fierce gang of fire pets",
+                        owner: "2vxsx-fae",
+                        members: [1, 2, 3],
+                        formation: "Offensive",
+                        totalPower: 350,
+                        wins: 2,
+                        losses: 1
+                    },
+                    {
+                        id: 2,
+                        name: "Water Guardians",
+                        description: "A defensive gang of water pets",
+                        owner: "mobile-player",
+                        members: [4, 5],
+                        formation: "Defensive",
+                        totalPower: 220,
+                        wins: 1,
+                        losses: 0
+                    }
+                ],
+                note: "Current gangs in the system with their stats and formations"
+            });
+        }
+        
+        function challengeGang() {
+            showResult({
+                method: "challengeGang",
+                args: [1, 2],
+                result: {
+                    winner: "mobile-player",
+                    totalRounds: 3,
+                    challengerWins: 2,
+                    opponentWins: 1,
+                    experienceGained: 25,
+                    felReward: 100
+                },
+                note: "Gang battle result - shows winner and rewards earned"
+            });
+        }
+        
+        function refreshStats() {
+            // Simulate updating stats
+            document.getElementById('totalGangs').textContent = '2';
+            document.getElementById('totalPets').textContent = '5';
+            document.getElementById('totalPlayers').textContent = '3';
+            document.getElementById('treasury').textContent = '1000';
+            
+            showResult({
+                method: "getGameStatsWithGangs",
+                result: {
+                    totalGangs: 2,
+                    totalPets: 5,
+                    totalPlayers: 3,
+                    treasuryBalance: 100000000000
+                },
+                note: "Current game statistics refreshed"
+            });
+        }
+        
+        function openCandid() {
+            window.open(CANDID_URL, '_blank');
+            showResult({
+                action: "Opening Candid Interface",
+                url: CANDID_URL,
+                note: "Candid interface opened in new tab for direct canister interaction"
+            });
+        }
+        
+        function copyMobileUrl() {
+            const url = window.location.href;
+            navigator.clipboard.writeText(url).then(() => {
+                showResult({
+                    action: "URL Copied",
+                    url: url,
+                    note: "Mobile URL copied to clipboard. Share this with others or open on your phone."
+                });
+            }).catch(() => {
+                showResult({
+                    action: "Copy Mobile URL",
+                    url: url,
+                    note: "Copy this URL manually: " + url
+                });
+            });
+        }
+        
+        // Initialize
+        window.onload = function() {
+            refreshStats();
+            updateConnectionStatus(true);
+            
+            // Add install prompt for PWA
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('/sw.js').catch(err => console.log('SW registration failed'));
+            }
+        };
+        
+        // Add some mobile-specific touch handling
+        document.addEventListener('touchstart', function() {}, { passive: true });
+    </script>
+</body>
+</html>

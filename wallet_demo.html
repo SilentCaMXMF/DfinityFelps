@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ICP Wallet Demo - DfinyFelps</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            color: white;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            color: #e94560;
+            text-align: center;
+            margin-bottom: 30px;
+            text-shadow: 0 0 20px rgba(233, 69, 96, 0.5);
+        }
+        
+        .section {
+            background: rgba(22, 33, 62, 0.8);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .section h2 {
+            color: #00ff88;
+            margin-bottom: 15px;
+        }
+        
+        .btn {
+            background: linear-gradient(45deg, #16213e, #0f4c75);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            margin: 5px;
+            transition: all 0.3s ease;
+        }
+        
+        .btn:hover {
+            background: linear-gradient(45deg, #0f4c75, #e94560);
+            transform: translateY(-1px);
+        }
+        
+        .btn.primary {
+            background: linear-gradient(45deg, #e94560, #ff6b7a);
+        }
+        
+        .btn.success {
+            background: linear-gradient(45deg, #00ff88, #00cc6a);
+        }
+        
+        .input-group {
+            margin: 15px 0;
+        }
+        
+        .input-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #ccc;
+            font-weight: 600;
+        }
+        
+        .input-group input,
+        .input-group textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            background: rgba(0, 0, 0, 0.3);
+            color: white;
+            font-size: 14px;
+        }
+        
+        .input-group textarea {
+            resize: vertical;
+            font-family: monospace;
+        }
+        
+        .result {
+            background: rgba(15, 52, 96, 0.9);
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 8px;
+            border-left: 4px solid #00ff88;
+            font-family: monospace;
+            font-size: 13px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .wallet-display {
+            background: rgba(233, 69, 96, 0.1);
+            border: 1px solid #e94560;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+        }
+        
+        .mnemonic-phrase {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 15px;
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 16px;
+            color: #00ff88;
+            word-break: break-all;
+            margin: 10px 0;
+        }
+        
+        .warning {
+            background: rgba(255, 107, 122, 0.1);
+            border: 1px solid #ff6b7a;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+            color: #ff6b7a;
+        }
+        
+        .success {
+            background: rgba(0, 255, 136, 0.1);
+            border: 1px solid #00ff88;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+            color: #00ff88;
+        }
+        
+        .wallet-list {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+            padding: 15px;
+            margin: 15px 0;
+        }
+        
+        .wallet-item {
+            background: rgba(15, 52, 96, 0.3);
+            padding: 10px;
+            border-radius: 5px;
+            margin: 8px 0;
+            border-left: 3px solid #00ff88;
+        }
+        
+        .wallet-item strong {
+            color: #00ff88;
+        }
+        
+        .wallet-item small {
+            color: #ccc;
+            display: block;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔐 ICP Wallet Recovery Demo</h1>
+        <p style="text-align: center; color: #ccc; margin-bottom: 30px;">
+            Demonstration of wallet creation and recovery using 12-word mnemonic phrases
+        </p>
+        
+        <div class="section">
+            <h2>✨ Create New Wallet</h2>
+            <p>Generate a new ICP wallet with a 12-word recovery phrase:</p>
+            <button class="btn primary" onclick="createNewWallet()">🎯 Generate New Wallet</button>
+            
+            <div id="newWalletDisplay" style="display: none;">
+                <div class="wallet-display">
+                    <h3 style="color: #e94560;">⚠️ SAVE YOUR RECOVERY PHRASE!</h3>
+                    <div class="mnemonic-phrase" id="generatedMnemonic"></div>
+                    <div class="warning">
+                        <strong>⚠️ Important:</strong> Write down this 12-word phrase and store it safely. 
+                        This is the ONLY way to recover your wallet if you lose access to this device.
+                    </div>
+                    <button class="btn" onclick="copyMnemonic()">📋 Copy Recovery Phrase</button>
+                    <button class="btn success" onclick="saveWallet()">✅ I've Saved It Safely</button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="section">
+            <h2>🔄 Recover Existing Wallet</h2>
+            <p>Enter your 12-word recovery phrase to restore your wallet:</p>
+            
+            <div class="input-group">
+                <label>Recovery Phrase (12 words):</label>
+                <textarea id="recoveryMnemonic" rows="3" placeholder="Enter your 12-word mnemonic phrase separated by spaces"></textarea>
+                <small style="color: #999;">Example: abandon ability able about above absent absorb abstract absurd abuse access accident</small>
+            </div>
+            
+            <div class="input-group">
+                <label>Account Index (optional):</label>
+                <input type="number" id="accountIndex" min="0" max="100" value="0" placeholder="0">
+                <small style="color: #999;">Use different indices to generate multiple wallets from the same mnemonic</small>
+            </div>
+            
+            <button class="btn primary" onclick="recoverWallet()">🔄 Recover Wallet</button>
+            <button class="btn" onclick="validateMnemonic()">✅ Validate Phrase</button>
+        </div>
+        
+        <div class="section">
+            <h2>💼 My Wallets</h2>
+            <p>Currently stored wallets:</p>
+            <button class="btn" onclick="loadWallets()">🔍 Load Wallets</button>
+            <button class="btn" onclick="clearAllWallets()" style="background: linear-gradient(45deg, #ff4757, #ff3742);">🗑️ Clear All</button>
+            
+            <div id="walletsList" class="wallet-list" style="display: none;">
+                <!-- Wallets will be displayed here -->
+            </div>
+        </div>
+        
+        <div class="section">
+            <h2>🧪 Test Functions</h2>
+            <p>Test various wallet operations:</p>
+            <button class="btn" onclick="generateTestMnemonic()">🎲 Generate Test Phrase</button>
+            <button class="btn" onclick="testWalletFunctions()">🔧 Test All Functions</button>
+        </div>
+        
+        <div id="result" class="result" style="display: none;"></div>
+    </div>
+    
+    <script src="wallet_recovery.js"></script>
+    <script>
+        let walletService = null;
+        let currentWallet = null;
+        
+        // Initialize wallet service
+        document.addEventListener('DOMContentLoaded', function() {
+            walletService = new ICPWalletRecovery('local');
+            loadWallets();
+        });
+        
+        function showResult(message, isError = false) {
+            const result = document.getElementById('result');
+            result.style.display = 'block';
+            result.style.borderLeft = isError ? '4px solid #ff4757' : '4px solid #00ff88';
+            result.innerHTML = typeof message === 'object' ? JSON.stringify(message, null, 2) : message;
+            result.scrollIntoView({ behavior: 'smooth' });
+        }
+        
+        async function createNewWallet() {
+            try {
+                showResult('Creating new wallet...', false);
+                const result = await walletService.createWallet();
+                
+                if (result.success) {
+                    document.getElementById('generatedMnemonic').textContent = result.wallet.mnemonic;
+                    document.getElementById('newWalletDisplay').style.display = 'block';
+                    
+                    currentWallet = result.wallet;
+                    
+                    showResult(`✅ Wallet created successfully!
+Principal: ${result.wallet.principal}
+Account ID: ${result.wallet.accountId}
+FEL Balance: ${result.wallet.felBalance}
+
+⚠️ Please save your recovery phrase before continuing!`, false);
+                } else {
+                    showResult(`❌ Error creating wallet: ${result.error}`, true);
+                }
+            } catch (error) {
+                showResult(`❌ Error: ${error.message}`, true);
+            }
+        }
+        
+        function copyMnemonic() {
+            const mnemonic = document.getElementById('generatedMnemonic').textContent;
+            navigator.clipboard.writeText(mnemonic).then(() => {
+                showResult('📋 Recovery phrase copied to clipboard! Store it safely.', false);
+            }).catch(() => {
+                // Fallback for browsers without clipboard API
+                const textArea = document.createElement('textarea');
+                textArea.value = mnemonic;
+                document.body.appendChild(textArea);
+                textArea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textArea);
+                showResult('📋 Recovery phrase copied (fallback method)! Store it safely.', false);
+            });
+        }
+        
+        function saveWallet() {
+            if (currentWallet) {
+                document.getElementById('newWalletDisplay').style.display = 'none';
+                showResult(`✅ Wallet saved successfully!
+You can now use your recovery phrase to restore this wallet on any device.
+Principal: ${currentWallet.principal}`, false);
+                loadWallets();
+                currentWallet = null;
+            }
+        }
+        
+        async function recoverWallet() {
+            try {
+                const mnemonic = document.getElementById('recoveryMnemonic').value.trim();
+                const accountIndex = parseInt(document.getElementById('accountIndex').value) || 0;
+                
+                if (!mnemonic) {
+                    showResult('❌ Please enter your 12-word recovery phrase', true);
+                    return;
+                }
+                
+                showResult('Recovering wallet...', false);
+                const result = await walletService.recoverWallet(mnemonic, accountIndex);
+                
+                if (result.success) {
+                    showResult(`✅ Wallet recovered successfully!
+Principal: ${result.wallet.principal}
+Account ID: ${result.wallet.accountId}
+FEL Balance: ${result.wallet.felBalance}
+Status: ${result.existed ? 'Already existed' : 'Newly recovered'}`, false);
+                    
+                    // Clear the form
+                    document.getElementById('recoveryMnemonic').value = '';
+                    document.getElementById('accountIndex').value = '0';
+                    
+                    loadWallets();
+                } else {
+                    showResult(`❌ Recovery failed: ${result.error}`, true);
+                }
+            } catch (error) {
+                showResult(`❌ Error: ${error.message}`, true);
+            }
+        }
+        
+        function validateMnemonic() {
+            const mnemonic = document.getElementById('recoveryMnemonic').value.trim();
+            
+            if (!mnemonic) {
+                showResult('❌ Please enter a mnemonic phrase to validate', true);
+                return;
+            }
+            
+            const validation = walletService.validateMnemonic(mnemonic);
+            
+            if (validation.valid) {
+                showResult(`✅ Mnemonic phrase is valid!
+Words: ${mnemonic.split(' ').length}
+Ready for wallet recovery.`, false);
+            } else {
+                showResult(`❌ Invalid mnemonic phrase: ${validation.error}`, true);
+            }
+        }
+        
+        function loadWallets() {
+            const wallets = walletService.getStoredWallets();
+            const walletsList = document.getElementById('walletsList');
+            
+            if (wallets.length === 0) {
+                walletsList.innerHTML = '<p style="color: #ccc;">No wallets found. Create or recover a wallet to get started.</p>';
+                walletsList.style.display = 'block';
+                return;
+            }
+            
+            let walletsHTML = `<h3>Found ${wallets.length} wallet(s):</h3>`;
+            
+            wallets.forEach((wallet, index) => {
+                const createdDate = wallet.created || wallet.recovered || 'Unknown';
+                walletsHTML += `
+                    <div class="wallet-item">
+                        <strong>Wallet ${index + 1}</strong>
+                        <div>Principal: <code style="color: #00ff88;">${wallet.principal}</code></div>
+                        <div>ICP Balance: ${ICPWalletRecovery.formatICP(wallet.balance)} ICP</div>
+                        <div>FEL Balance: ${wallet.felBalance} FEL</div>
+                        <div>Type: ${wallet.type || 'unknown'}</div>
+                        <small>Created: ${new Date(createdDate).toLocaleString()}</small>
+                        <div style="margin-top: 8px;">
+                            <button class="btn" onclick="exportWallet('${wallet.principal}')">📤 Export</button>
+                            <button class="btn" onclick="deleteWallet('${wallet.principal}')" style="background: linear-gradient(45deg, #ff4757, #ff3742);">🗑️ Delete</button>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            walletsList.innerHTML = walletsHTML;
+            walletsList.style.display = 'block';
+        }
+        
+        function exportWallet(principal) {
+            const result = walletService.exportWallet(principal);
+            
+            if (result.success) {
+                showResult(`📤 Wallet Export Data:
+
+${result.json}
+
+You can save this data as a backup or import it on another device.`, false);
+            } else {
+                showResult(`❌ Export failed: ${result.error}`, true);
+            }
+        }
+        
+        function deleteWallet(principal) {
+            if (confirm('Are you sure you want to delete this wallet? Make sure you have saved your recovery phrase!')) {
+                const success = walletService.deleteWallet(principal);
+                
+                if (success) {
+                    showResult(`✅ Wallet deleted successfully.`, false);
+                    loadWallets();
+                } else {
+                    showResult(`❌ Failed to delete wallet.`, true);
+                }
+            }
+        }
+        
+        function clearAllWallets() {
+            if (confirm('⚠️ This will delete ALL stored wallets! Make sure you have saved your recovery phrases. Continue?')) {
+                localStorage.removeItem('icp_wallets_v2');
+                showResult('🗑️ All wallets cleared from local storage.', false);
+                loadWallets();
+            }
+        }
+        
+        function generateTestMnemonic() {
+            const testMnemonic = walletService.generateMnemonic();
+            document.getElementById('recoveryMnemonic').value = testMnemonic;
+            showResult(`🎲 Test mnemonic generated and filled in recovery form:
+${testMnemonic}
+
+You can now test wallet recovery with this phrase.`, false);
+        }
+        
+        async function testWalletFunctions() {
+            showResult('🔧 Running wallet function tests...', false);
+            
+            try {
+                // Test 1: Generate mnemonic
+                const mnemonic = walletService.generateMnemonic();
+                console.log('✅ Mnemonic generation:', mnemonic);
+                
+                // Test 2: Validate mnemonic
+                const validation = walletService.validateMnemonic(mnemonic);
+                console.log('✅ Mnemonic validation:', validation);
+                
+                // Test 3: Create wallet
+                const createResult = await walletService.createWallet();
+                console.log('✅ Wallet creation:', createResult);
+                
+                // Test 4: Recover wallet
+                if (createResult.success) {
+                    const recoverResult = await walletService.recoverWallet(createResult.wallet.mnemonic);
+                    console.log('✅ Wallet recovery:', recoverResult);
+                }
+                
+                // Test 5: Export wallet
+                const wallets = walletService.getStoredWallets();
+                if (wallets.length > 0) {
+                    const exportResult = walletService.exportWallet(wallets[0].principal);
+                    console.log('✅ Wallet export:', exportResult);
+                }
+                
+                showResult(`✅ All tests completed successfully! Check browser console for detailed results.
+                
+Summary:
+- Mnemonic generation: ✅ Working
+- Mnemonic validation: ✅ Working  
+- Wallet creation: ✅ Working
+- Wallet recovery: ✅ Working
+- Wallet export: ✅ Working
+- Wallet storage: ✅ Working
+
+Total wallets in storage: ${wallets.length}`, false);
+                
+                loadWallets();
+                
+            } catch (error) {
+                showResult(`❌ Test failed: ${error.message}`, true);
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#1a1a2e">
+    <title>DfinyFelps - Choose Your Experience</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            color: white;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 800px;
+            text-align: center;
+        }
+        
+        .logo {
+            font-size: 48px;
+            font-weight: bold;
+            color: #e94560;
+            text-shadow: 0 0 30px rgba(233, 69, 96, 0.5);
+            margin-bottom: 20px;
+        }
+        
+        .subtitle {
+            font-size: 20px;
+            color: #ccc;
+            margin-bottom: 40px;
+        }
+        
+        .version-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            margin: 40px 0;
+        }
+        
+        .version-card {
+            background: rgba(22, 33, 62, 0.8);
+            border-radius: 15px;
+            padding: 30px;
+            border: 2px solid transparent;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .version-card:hover {
+            border-color: #e94560;
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(233, 69, 96, 0.3);
+        }
+        
+        .version-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+        }
+        
+        .version-title {
+            font-size: 24px;
+            font-weight: bold;
+            color: #00ff88;
+            margin-bottom: 15px;
+        }
+        
+        .version-description {
+            color: #ccc;
+            line-height: 1.6;
+            margin-bottom: 20px;
+        }
+        
+        .version-features {
+            list-style: none;
+            text-align: left;
+            margin-bottom: 20px;
+        }
+        
+        .version-features li {
+            padding: 5px 0;
+            color: #aaa;
+        }
+        
+        .version-features li:before {
+            content: "✓ ";
+            color: #00ff88;
+            font-weight: bold;
+            margin-right: 8px;
+        }
+        
+        .btn-launch {
+            background: linear-gradient(45deg, #e94560, #ff6b7a);
+            border: none;
+            border-radius: 25px;
+            padding: 12px 30px;
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+        }
+        
+        .btn-launch:hover {
+            background: linear-gradient(45deg, #ff6b7a, #e94560);
+            transform: scale(1.05);
+        }
+        
+        .additional-links {
+            margin-top: 40px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+        
+        .link-card {
+            background: rgba(15, 52, 96, 0.3);
+            border-radius: 10px;
+            padding: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+        }
+        
+        .link-card:hover {
+            background: rgba(15, 52, 96, 0.5);
+            transform: translateY(-3px);
+        }
+        
+        .link-card a {
+            color: #3742fa;
+            text-decoration: none;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .link-card a:hover {
+            color: #00ff88;
+        }
+        
+        .device-detection {
+            font-size: 14px;
+            color: #999;
+            margin-top: 30px;
+        }
+        
+        @media (max-width: 768px) {
+            .logo {
+                font-size: 36px;
+            }
+            
+            .subtitle {
+                font-size: 18px;
+            }
+            
+            .version-grid {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+            
+            .version-card {
+                padding: 20px;
+            }
+            
+            .version-icon {
+                font-size: 48px;
+            }
+            
+            .version-title {
+                font-size: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="logo">🎮 DfinyFelps</div>
+        <div class="subtitle">ICP-Powered NFT Pet Game & Battle Arena</div>
+        
+        <div class="version-grid">
+            <!-- Desktop Version -->
+            <div class="version-card" onclick="window.location.href='game_world.html'">
+                <div class="version-icon">🖥️</div>
+                <div class="version-title">Desktop Experience</div>
+                <div class="version-description">
+                    Full-featured game experience with comprehensive UI and advanced wallet features.
+                </div>
+                <ul class="version-features">
+                    <li>Complete sidebar with all game information</li>
+                    <li>Advanced wallet management & transaction bundling</li>
+                    <li>Detailed pet shop with cost estimation</li>
+                    <li>Real-time ICP price tracking</li>
+                    <li>Full PvP battle system with encounters</li>
+                    <li>Quest system with progress tracking</li>
+                    <li>Minimap and player location indicators</li>
+                </ul>
+                <a href="game_world.html" class="btn-launch">🚀 Launch Desktop Game</a>
+            </div>
+            
+            <!-- Mobile Version -->
+            <div class="version-card" onclick="window.location.href='mobile_game.html'">
+                <div class="version-icon">📱</div>
+                <div class="version-title">Mobile Experience</div>
+                <div class="version-description">
+                    Optimized for mobile devices with full-screen map and intuitive navigation.
+                </div>
+                <ul class="version-features">
+                    <li>Full-screen immersive map experience</li>
+                    <li>Dropdown navigation menu system</li>
+                    <li>Touch & swipe controls for movement</li>
+                    <li>Dedicated full-page wallet manager</li>
+                    <li>Mobile-optimized marketplace</li>
+                    <li>Quick status bar with key metrics</li>
+                    <li>Always-available map return button</li>
+                </ul>
+                <a href="mobile_game.html" class="btn-launch">📲 Launch Mobile Game</a>
+            </div>
+        </div>
+        
+        <!-- Additional Tools -->
+        <div class="additional-links">
+            <div class="link-card">
+                <a href="mobile_wallet_app.html">
+                    💰 Wallet App
+                </a>
+            </div>
+            <div class="link-card">
+                <a href="wallet_demo.html">
+                    🔧 Wallet Demo
+                </a>
+            </div>
+            <div class="link-card">
+                <a href="icp_price_tracker.html">
+                    📊 Price Tracker
+                </a>
+            </div>
+        </div>
+        
+        <div class="device-detection" id="deviceInfo">
+            <!-- Will be populated by JavaScript -->
+        </div>
+    </div>
+    
+    <script>
+        // Auto-detect device type and provide recommendation
+        function detectDevice() {
+            const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+            const isTablet = /iPad|Android/i.test(navigator.userAgent) && window.innerWidth >= 768;
+            const deviceInfo = document.getElementById('deviceInfo');
+            
+            let recommendation = '';
+            if (isMobile && !isTablet) {
+                recommendation = '📱 Mobile device detected - We recommend the Mobile Experience for optimal gameplay!';
+            } else if (isTablet) {
+                recommendation = '📟 Tablet detected - Both versions work great, try the one that suits your style!';
+            } else {
+                recommendation = '🖥️ Desktop detected - The Desktop Experience offers the most comprehensive features!';
+            }
+            
+            deviceInfo.innerHTML = recommendation;
+        }
+        
+        // Add keyboard shortcuts for quick navigation
+        document.addEventListener('keydown', function(e) {
+            if (e.key === '1') {
+                window.location.href = 'game_world.html';
+            } else if (e.key === '2') {
+                window.location.href = 'mobile_game.html';
+            }
+        });
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            detectDevice();
+            
+            // Add subtle animation to cards on load
+            const cards = document.querySelectorAll('.version-card');
+            cards.forEach((card, index) => {
+                setTimeout(() => {
+                    card.style.opacity = '0';
+                    card.style.transform = 'translateY(20px)';
+                    card.style.transition = 'all 0.6s ease';
+                    
+                    setTimeout(() => {
+                        card.style.opacity = '1';
+                        card.style.transform = 'translateY(0)';
+                    }, 100);
+                }, index * 200);
+            });
+        });
+        
+        // Add some interactive effects
+        const cards = document.querySelectorAll('.version-card');
+        cards.forEach(card => {
+            card.addEventListener('mouseenter', function() {
+                const icon = this.querySelector('.version-icon');
+                icon.style.transform = 'scale(1.1) rotate(5deg)';
+                icon.style.transition = 'all 0.3s ease';
+            });
+            
+            card.addEventListener('mouseleave', function() {
+                const icon = this.querySelector('.version-icon');
+                icon.style.transform = 'scale(1) rotate(0deg)';
+            });
+        });
+    </script>
+</body>
+</html>
