@@ -1,0 +1,26 @@
+{
+  "canisters": {
+    "icp_web3_game_backend": {
+      "main": "src/icp_web3_game_backend/main.mo",
+      "type": "motoko"
+    },
+    "icp_web3_game_frontend": {
+      "dependencies": [
+        "icp_web3_game_backend"
+      ],
+      "source": [
+        "src/icp_web3_game_frontend/dist"
+      ],
+      "type": "assets",
+      "workspace": "icp_web3_game_frontend"
+    }
+  },
+  "defaults": {
+    "build": {
+      "args": "",
+      "packtool": ""
+    }
+  },
+  "output_env_file": ".env",
+  "version": 1
+}
