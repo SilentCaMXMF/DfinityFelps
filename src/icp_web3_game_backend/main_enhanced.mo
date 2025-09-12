@@ -3596,22 +3596,6 @@ actor {
         }
     };
     
-    public query func generateItemNFTMetadata(itemId: Nat) : async ?ItemNFTMetadata {
-        switch (stashes.get(msg.caller)) {
-            case (?stash) {
-                let item = Array.find<WearableItem>(stash.wearableItems, func(i) = i.id == itemId);
-                switch (item) {
-                    case (?foundItem) {
-                        if (foundItem.owner == msg.caller) {
-                            ?generateItemNFTMetadata(foundItem)
-                        } else { null }
-                    };
-                    case null { null };
-                }
-            };
-            case null { null };
-        }
-    };
     
     // FEL Token Query Functions
     public query func getFELToken(tokenId: Nat) : async ?FELToken {
