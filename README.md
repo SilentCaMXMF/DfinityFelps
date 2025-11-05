@@ -1,8 +1,42 @@
-# `icp_web3_game`
+# 🎮 DfinyFelps - Web3 ICP Pet Game
 
-Welcome to your new `icp_web3_game` project and to the Internet Computer development community. By default, creating a new project adds this README and some template files to your project directory. You can edit these template files to customize your project and to include your own code to speed up the development cycle.
+> **Play classic arcade games, collect NFT pets, and earn real ICP cryptocurrency!**
 
-To get started, you might want to explore the project directory structure and the default configuration file. Working with this project in your development environment will not affect any production deployment or identity tokens.
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![ICP Network](https://img.shields.io/badge/Network-Internet%20Computer-blue)](https://internetcomputer.org/)
+[![Status](https://img.shields.io/badge/Status-Live-success)](http://192.168.1.75:8090/)
+
+## 🚀 **Live Game**
+
+🎮 **Play Now:** [http://192.168.1.75:8090/](http://192.168.1.75:8090/)
+
+- **🖥️ Desktop:** Full-featured experience with advanced wallet features
+- **📱 Mobile:** Touch-optimized full-screen gaming
+
+## ✨ **Features**
+
+### 🏗️ **8 Interactive Buildings**
+- **🕹️ Retro Arcade** - Pac-Man, Space Invaders, Tetris
+- **🏟️ Sports Center** - Air Tennis, Breakout
+- **🎰 Lucky Casino** - Slot Machine, Blackjack (up to 1.0 ICP jackpots!)
+- **🧩 Puzzle Manor** - Snake, Match-3 games
+- **⚔️ Battle Arena** - Pet battles and PvP combat
+- **🔧 Pet Workshop** - Pet training and breeding
+- **🏪 Trading Post** - NFT marketplace and auctions
+- **🏦 ICP Bank** - Wallet services and staking
+
+### 🎯 **Classic Mini-Games** 
+- **Pac-Man Adventure** 👻 - Navigate mazes, collect dots
+- **Space Invaders** 👾 - Defend Earth from alien invasion  
+- **Air Tennis** 🎾 - Paddle ball with AI opponent
+- **Snake Classic** 🐍 - Grow your snake, avoid walls
+- **Lucky Slots** 🎰 - 3-reel slot machine with jackpots
+
+### 💰 **Real ICP Rewards**
+- Earn **0.01-1.0 ICP** based on gameplay performance
+- Performance-based reward calculation
+- Real blockchain transactions
+- Automatic wallet integration
 
 To learn more before you start working with `icp_web3_game`, see the following documentation available online:
 
